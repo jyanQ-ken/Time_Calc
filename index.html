@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>時間計算アプリ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background: #eef1f7;
+      color: #333;
+    }
+    #scrollContainer {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #eef1f7;
+    }
+
+    /* ── ヘッダー ── */
+    .header {
+      background: #1a56db;
+      color: white;
+      padding: 14px 20px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .header h1 { font-size: 18px; font-weight: 700; }
+    .start-label { font-size: 16px; font-weight: 600; white-space: nowrap; }
+
+    .start-time-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255,255,255,0.15);
+      border: 2px solid rgba(255,255,255,0.4);
+      border-radius: 8px;
+      padding: 5px 12px;
+    }
+    .start-time-wrap:focus-within { border-color: white; background: rgba(255,255,255,0.25); }
+
+    .hms-input {
+      font-size: 30px;
+      font-weight: 700;
+      width: 50px;
+      background: transparent;
+      border: none;
+      color: white;
+      text-align: center;
+      padding: 0;
+    }
+    .hms-input:focus { outline: none; }
+    .hms-input::placeholder { color: rgba(255,255,255,0.45); }
+    .hms-sep { font-size: 27px; font-weight: 700; color: rgba(255,255,255,0.7); line-height: 1; }
+
+    .total-badge {
+      margin-left: auto;
+      background: rgba(255,255,255,0.18);
+      border-radius: 8px;
+      padding: 5px 14px;
+      text-align: right;
+      font-size: 12px;
+    }
+    .total-badge .val { font-size: 17px; font-weight: 700; }
+
+    .reset-btn {
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.45);
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .reset-btn:hover { background: rgba(255,255,255,0.32); }
+
+    /* ── メイン ── */
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 14px 12px 60px;
+    }
+
+    /* ── セクションカード ── */
+    .section-card {
+      background: white;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      overflow: hidden;
+      border-left: 4px solid transparent;
+      opacity: 0.7;
+      transition: box-shadow 0.15s, opacity 0.15s;
+    }
+    .section-card:hover,
+    .section-card:focus-within { opacity: 1; }
+    .section-card.has-value {
+      opacity: 1;
+      border-left: 4px solid #1a56db;
+      box-shadow: 0 2px 10px rgba(26,86,219,0.18);
+    }
+
+    /* グリッド: 番号 | 開始 | 入力 | 終了 */
+    .section-top {
+      display: grid;
+      grid-template-columns: 56px 128px 1fr 128px;
+      align-items: stretch;
+    }
+
+    .sec-num {
+      background: #dde6f8;
+      color: #1a56db;
+      font-weight: 700;
+      font-size: 19px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .sec-num-idx {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.75;
+      line-height: 1;
+    }
+    .section-card.has-value .sec-num { background: #1a56db; color: white; }
+
+    /* 時刻セル */
+    .time-cell {
+      padding: 14px 13px;
+      border-right: 1px solid #f0f2f5;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .time-cell-label { font-size: 13px; color: #888; margin-bottom: 4px; font-weight: 600; letter-spacing: 0.4px; }
+    .time-cell-val { font-size: 25px; font-weight: 700; color: #1a56db; line-height: 1; }
+    .time-cell-val.empty { color: #bbb; font-size: 18px; }
+
+    /* 入力エリア */
+    .input-area {
+      padding: 14px 13px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border-right: 1px solid #f0f2f5;
+      flex-wrap: wrap;
+    }
+    .input-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .input-group label { font-size: 16px; color: #444; font-weight: 600; white-space: nowrap; }
+    .num-input {
+      width: 69px;
+      font-size: 23px;
+      font-weight: 600;
+      padding: 8px 4px;
+      border: 1.5px solid #dde1ea;
+      border-radius: 7px;
+      text-align: center;
+      background: #fafbff;
+      color: #222;
+    }
+    .num-input:focus { outline: none; border-color: #1a56db; background: white; }
+    .num-input::placeholder { color: #aaa; font-size: 15px; }
+    .times-sign { font-size: 21px; color: #777; font-weight: 700; padding: 0 3px; }
+    .input-sep { font-size: 16px; color: #888; }
+
+    /* 終了セル */
+    .end-cell {
+      padding: 14px 13px;
+      background: #fff8f8;
+      border-right: 1px solid #f0f2f5;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .end-cell .time-cell-val { color: #d63031; }
+    .end-cell .dur-text { font-size: 14px; color: #666; font-weight: 600; margin-top: 4px; }
+
+    /* ── 調整列 ── */
+    .adj-cell {
+      padding: 6px 5px;
+      background: #f9faf8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .adj-label { font-size: 12px; color: #444; font-weight: 600; }
+    .adj-controls { display: flex; align-items: center; gap: 2px; }
+    .adj-btn {
+      width: 20px; height: 20px;
+      border-radius: 4px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .adj-btn.minus { background: #fde8e8; color: #c0392b; }
+    .adj-btn.minus:hover { background: #fac5c5; }
+    .adj-btn.plus  { background: #e8f4e8; color: #27ae60; }
+    .adj-btn.plus:hover  { background: #c5e8c5; }
+
+    .adj-inputs {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .adj-input-row {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .adj-num-input {
+      width: 47px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      border: 1.5px solid #dde1ea;
+      border-radius: 5px;
+      padding: 3px 2px;
+      background: white;
+      color: #333;
+    }
+    .adj-num-input:focus { outline: none; border-color: #555; }
+    .adj-inputs-sep { font-size: 10px; color: #666; }
+    .adj-inputs-label { font-size: 11px; color: #555; font-weight: 600; }
+
+    .adj-cell.has-adj-pos { background: #f0fff4; }
+    .adj-cell.has-adj-neg { background: #fff5f5; }
+    .adj-result { font-size: 11px; font-weight: 700; color: #555; }
+    .adj-result.pos { color: #27ae60; }
+    .adj-result.neg { color: #c0392b; }
+
+    /* ── 縦タイムライン ── */
+    .timeline-row {
+      display: none;
+      flex-direction: column;
+      padding: 8px 12px 12px 46px;
+      background: #f4f7ff;
+      border-top: 1px solid #e4e8f5;
+    }
+    .section-card.has-value .timeline-row { display: flex; }
+
+    .tl-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      padding: 4px 0;
+    }
+    .tl-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 30px; bottom: -5px;
+      width: 2px; height: 10px;
+      background: #b8c8e8;
+    }
+    .tl-bubble {
+      background: white;
+      border: 1.5px solid #c5d0ea;
+      border-radius: 9px;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 200px;
+    }
+    .tl-cum {
+      font-size: 13px;
+      font-weight: 700;
+      color: #445;
+      background: #ccd5ea;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .tl-item.is-end .tl-cum { background: #fad0d0; color: #903030; }
+    .tl-rep { font-size: 13px; color: #333; font-weight: 700; min-width: 60px; }
+    .tl-time { font-size: 19px; font-weight: 700; color: #1a56db; line-height: 1; }
+
+    .tl-item.is-end .tl-bubble { border-color: #f0a0a0; background: #fff8f8; }
+    .tl-item.is-end .tl-time { color: #1a56db; }
+    .tl-item.is-end .tl-rep { color: #996666; }
+
+    .tl-adj-badge {
+      font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 10px;
+    }
+    .tl-adj-badge.pos { background: #e8f4e8; color: #27ae60; }
+    .tl-adj-badge.neg { background: #fde8e8; color: #c0392b; }
+
+    /* ── カスタムテンキー ── */
+    /* 全入力欄はreadonlyにしてデバイスキーボードを抑制 */
+    input[type=number].numpad-target {
+      cursor: pointer;
+      caret-color: transparent;
+    }
+    input[type=number].numpad-target.active {
+      border-color: #1a56db !important;
+      background: #eef4ff !important;
+      box-shadow: 0 0 0 2px rgba(26,86,219,0.25);
+    }
+    .hms-input.numpad-target.active {
+      background: rgba(255,255,255,0.35) !important;
+      border-color: white !important;
+    }
+
+    /* オーバーレイ */
+    #numpadOverlay {
+      /* テンキーは全モーダルより前面に出す */
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 700;
+      background: transparent;
+    }
+    #numpadOverlay.open { display: block; }
+
+    /* テンキーパネル */
+    #numpad {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #1e2433;
+      border-radius: 18px 18px 0 0;
+      padding: 12px 16px 24px;
+      box-shadow: 0 -4px 24px rgba(0,0,0,0.35);
+      z-index: 701;
+      transform: translateY(100%);
+      transition: transform 0.22s cubic-bezier(.4,0,.2,1);
+    }
+    #numpad.open { transform: translateY(0); }
+
+    .numpad-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+    .numpad-field-label {
+      font-size: 13px;
+      color: #8a9bbf;
+      font-weight: 600;
+    }
+    .numpad-display {
+      font-size: 32px;
+      font-weight: 700;
+      color: white;
+      letter-spacing: 2px;
+      min-width: 120px;
+      text-align: right;
+    }
+    .numpad-display .cursor {
+      display: inline-block;
+      width: 2px; height: 32px;
+      background: #4a90e2;
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 1s step-end infinite;
+    }
+    .nk.ac {
+      background: #2a2a1a;
+      color: #f0c040;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .nk.ac:active { background: #4a4a20; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .numpad-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      max-width: 460px;
+      margin: 0 auto;
+    }
+    .nk {
+      background: #2d3549;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 26px;
+      font-weight: 600;
+      padding: 14px 0;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.1s, transform 0.08s;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .nk:active { background: #3d4f72; transform: scale(0.95); }
+    .nk.zero { grid-column: span 1; }
+    .nk.del  { background: #3a2a2a; color: #ff7070; font-size: 22px; }
+    .nk.del:active { background: #5a3030; }
+    .nk.sign { background: #2a3a2a; color: #66cc88; font-size: 22px; font-weight: 700; }
+    .nk.sign:active { background: #3a5a3a; }
+    .nk.ok   { background: #1a56db; color: white; font-size: 20px; font-weight: 700; }
+    .nk.ok:active { background: #1244b0; }
+
+    /* テンキー表示中はコンテンツ下部にパディング */
+    body.numpad-open { padding-bottom: 280px; }
+
+    /* ── スロットエリア ── */
+    .slot-section {
+      background: #1244b0;
+    }
+    .slot-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px 2px;
+    }
+    .slot-bar {
+      padding: 4px 12px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .slot-bar::-webkit-scrollbar { display: none; }
+    .slot-scroll-wrap {
+      display: flex;
+      align-items: center;
+    }
+    .slot-scroll-btn {
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: white;
+      font-size: 24px;
+      font-weight: 700;
+      width: 36px;
+      align-self: stretch;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .slot-scroll-btn:active { background: rgba(255,255,255,0.3); }
+    .slot-all-reset-btn {
+      background: transparent;
+      border: 1.5px solid rgba(255,120,100,0.6);
+      border-radius: 6px;
+      color: rgba(255,180,160,1);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .slot-all-reset-btn:active { background: rgba(192,57,43,0.4); }
+    .slot-bar-label {
+      font-size: 11px;
+      color: rgba(255,255,255,0.6);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .slot-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: rgba(255,255,255,0.1);
+      border: 2px solid rgba(255,255,255,0.15);
+      border-radius: 14px;
+      padding: 8px 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+      min-width: 80px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .slot-btn .slot-icon { font-size: 30px; line-height: 1; }
+    .slot-btn .slot-status {
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 0.5px;
+    }
+    .slot-btn.has-data {
+      background: rgba(255,255,255,0.22);
+      border-color: rgba(255,255,255,0.5);
+    }
+    .slot-btn.has-data .slot-status,
+    .slot-btn.has-name .slot-status {
+      color: #ffd700;
+    }
+    .slot-btn.active-slot {
+      background: rgba(255,255,255,0.9);
+      border-color: white;
+      transform: scale(1.18);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    }
+    .slot-btn.active-slot .slot-icon { font-size: 38px; }
+    .slot-btn.active-slot .slot-status { color: #1a56db; font-weight: 800; }
+    .slot-btn:active { transform: scale(0.94); }
+    .slot-btn.active-slot:active { transform: scale(1.14); }
+
+    /* 削除確認トースト */
+    #slotToast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: #1e2433;
+      color: white;
+      border-radius: 16px;
+      padding: 20px 24px;
+      z-index: 600;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      min-width: 220px;
+    }
+    #slotToast.open { display: flex; transform: translate(-50%, -50%) scale(1); }
+    #slotToast .toast-icon { font-size: 36px; }
+    #slotToast .toast-msg { font-size: 14px; font-weight: 600; text-align: center; }
+    #slotToast .toast-btns { display: flex; gap: 10px; }
+    #slotToast .toast-btn {
+      padding: 8px 20px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #slotToast .toast-btn.cancel { background: #444; color: white; }
+    #slotToast .toast-btn.danger { background: #c0392b; color: white; }
+    #slotOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 590;
+      background: rgba(0,0,0,0.4);
+    }
+    #slotOverlay.open { display: block; }
+
+    /* スロット名編集モーダル */
+    #nameOverlay {
+      display: none; position: fixed; inset: 0; z-index: 620; background: rgba(0,0,0,0.5);
+    }
+    #nameOverlay.open { display: block; }
+    #nameModal {
+      display: none; position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: #1e2433; color: white; border-radius: 16px;
+      padding: 22px 24px; z-index: 630;
+      flex-direction: column; align-items: center; gap: 14px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5); min-width: 260px;
+    }
+    #nameModal.open { display: flex; transform: translate(-50%, -50%) scale(1); }
+    #nameModalIcon { font-size: 40px; line-height: 1; }
+    #nameModalTitle { font-size: 13px; color: #8a9bbf; font-weight: 600; }
+    #nameInput {
+      width: 100%; font-size: 20px; font-weight: 700; text-align: center;
+      background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 10px; color: white; padding: 8px 12px;
+    }
+    #nameInput::placeholder { color: rgba(255,255,255,0.3); }
+    #nameInput:focus { outline: none; border-color: rgba(255,255,255,0.7); }
+    .slot-btn .slot-name {
+      font-size: 11px; font-weight: 700; color: white;
+      max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      text-align: center;
+    }
+
+    /* ── 行ごと時間調整 ── */
+    .row-adj-input { display: none; }
+    .row-adj-btn {
+      min-width: 46px; font-size: 12px; font-weight: 700; text-align: center;
+      border: 1.5px solid #dde1ea; border-radius: 5px; padding: 3px 6px;
+      background: #fafbff; color: #999; cursor: pointer; flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .row-adj-btn.pos { border-color: #27ae60; color: #27ae60; background: #f0fff4; }
+    .row-adj-btn.neg { border-color: #c0392b; color: #c0392b; background: #fff5f5; }
+    .row-adj-btn.active { box-shadow: 0 0 0 2px rgba(26,86,219,0.3); }
+    .row-adj-label { font-size: 11px; color: #666; flex-shrink: 0; }
+
+    /* ── 袋数セレクター ── */
+    .bag-select {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.8);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .bag-btn {
+      background: rgba(255,255,255,0.15);
+      border: 1.5px solid rgba(255,255,255,0.3);
+      color: white;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bag-btn.active { background: white; color: #1a56db; border-color: white; }
+    .cnt-mult { font-size: 12px; color: #222; font-weight: 700; white-space: nowrap; }
+    .tl-bag-num { font-size: 11px; font-weight: 700; color: #222; margin-left: 8px; white-space: nowrap; }
+
+
+    /* リセット確認トースト */
+    #resetToast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: #1e2433;
+      color: white;
+      border-radius: 16px;
+      padding: 20px 24px;
+      z-index: 610;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      min-width: 240px;
+    }
+    #resetToast.open { display: flex; transform: translate(-50%, -50%) scale(1); }
+    #resetToast .toast-icon { font-size: 36px; }
+    #resetToast .toast-msg { font-size: 14px; font-weight: 600; text-align: center; line-height: 1.6; }
+    #resetToast .toast-btns { display: flex; gap: 10px; }
+    #resetToast .toast-btn {
+      padding: 8px 20px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #resetToast .toast-btn.cancel { background: #444; color: white; }
+    #resetToast .toast-btn.danger { background: #c0392b; color: white; }
+    #resetOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      background: rgba(0,0,0,0.4);
+    }
+    #resetOverlay.open { display: block; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <h1>⏱ 時間計算アプリ</h1>
+    <span class="start-label">開始時刻</span>
+    <div class="start-time-wrap">
+      <input type="number" class="hms-input" id="startH" placeholder="00" min="0" max="99" value="07" oninput="padStartInput(this)" onblur="padStartInput(this)">
+      <span class="hms-sep">:</span>
+      <input type="number" class="hms-input" id="startM" placeholder="00" min="0" max="59" value="00" oninput="padStartInput(this)" onblur="padStartInput(this)">
+    </div>
+    <div class="bag-select">
+<button class="bag-btn active" id="bagBtn1" onclick="setBag(1,true)">1</button>
+      <button class="bag-btn" id="bagBtn2" onclick="setBag(2,true)">2</button>
+      <button class="bag-btn" id="bagBtn3" onclick="setBag(3,true)">3</button>
+      <span id="bagLabel" style="display:none;font-size:13px;font-weight:700;color:white;">袋</span>
+    </div>
+<button class="reset-btn" onclick="resetAll()">リセット</button>
+    <div class="total-badge">
+      <div>累計回数</div>
+      <div class="val" id="totalRepVal">―</div>
+    </div>
+    <div class="total-badge">
+      <div style="font-size:11px;font-weight:700;margin-bottom:4px;opacity:0.85;">熟成時間</div>
+      <div style="display:flex;align-items:center;gap:5px;">
+        <input type="number" id="agingMin" value="0" class="num-input" style="width:52px;font-size:19px;background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.3);color:white;" oninput="agingInput()">
+        <span style="font-size:13px;font-weight:700;">分</span>
+      </div>
+      <button id="agingToggleBtn" onclick="agingOff()" style="margin-top:6px;width:100%;font-size:13px;font-weight:700;padding:5px 0;border-radius:7px;border:2px solid rgba(255,255,255,0.5);background:rgba(255,255,255,0.15);color:white;cursor:pointer;">ON</button>
+    </div>
+    <div class="total-badge">
+      <div>合計時間</div>
+      <div class="val" id="totalVal">―</div>
+      <div style="font-size:11px;opacity:0.8;" id="totalValHM"></div>
+    </div>
+    <div class="total-badge" id="lastEndBadge" style="display:none;">
+      <div>最終終了</div>
+      <div class="val" id="lastEndVal">―</div>
+    </div>
+  </div>
+  <!-- スロットエリア -->
+  <div class="slot-section">
+    <div class="slot-header">
+      <span class="slot-bar-label">保存スロット</span>
+      <button class="slot-all-reset-btn" onclick="openResetToast()">🗑 全スロット削除</button>
+    </div>
+    <div class="slot-scroll-wrap">
+      <button class="slot-scroll-btn" onclick="scrollSlots(-1)">‹</button>
+      <div class="slot-bar" id="slotBar"></div>
+      <button class="slot-scroll-btn" onclick="scrollSlots(1)">›</button>
+    </div>
+  </div>
+</div>
+
+<!-- リセット確認 -->
+<div id="resetOverlay" onclick="closeResetToast()"></div>
+<div id="resetToast">
+  <div class="toast-icon">🗑️</div>
+  <div class="toast-msg">保存スロットのデータをすべて削除します。<br>よろしいですか?</div>
+  <div class="toast-btns">
+    <button class="toast-btn cancel" onclick="closeResetToast()">キャンセル</button>
+    <button class="toast-btn danger" onclick="confirmReset()">全削除</button>
+  </div>
+</div>
+
+<!-- スロット名編集 -->
+<div id="nameOverlay" onclick="closeNameModal()"></div>
+<div id="nameModal">
+  <div id="nameModalIcon"></div>
+  <div id="nameModalTitle">長押しで名前を編集</div>
+  <input type="text" id="nameInput" placeholder="名前を入力(8文字まで)" maxlength="8">
+  <div class="toast-btns">
+    <button class="toast-btn cancel" onclick="closeNameModal()">キャンセル</button>
+    <button class="toast-btn ok" onclick="saveSlotName()" style="background:#1a56db;color:white;">決定</button>
+  </div>
+</div>
+
+<!-- スロット削除確認 -->
+<div id="slotOverlay" onclick="closeSlotToast()"></div>
+<div id="slotToast">
+  <div class="toast-icon" id="toastIcon"></div>
+  <div class="toast-msg" id="toastMsg"></div>
+  <div class="toast-btns">
+    <button class="toast-btn cancel" onclick="closeSlotToast()">キャンセル</button>
+    <button class="toast-btn danger" id="toastConfirmBtn">削除</button>
+  </div>
+</div>
+
+<div id="scrollContainer">
+  <div class="container" id="sectionsContainer"></div>
+</div>
+
+<!-- テンキー -->
+<div id="numpadOverlay" onclick="closeNumpad()"></div>
+<div id="numpad">
+  <div class="numpad-header">
+    <div class="numpad-field-label" id="numpadLabel">―</div>
+    <div class="numpad-display"><span id="numpadDisplay">0</span><span class="cursor"></span></div>
+  </div>
+  <div class="numpad-grid">
+    <button class="nk" onclick="nkPress('7')">7</button>
+    <button class="nk" onclick="nkPress('8')">8</button>
+    <button class="nk" onclick="nkPress('9')">9</button>
+    <button class="nk del" onclick="nkDel()">⌫</button>
+    <button class="nk" onclick="nkPress('4')">4</button>
+    <button class="nk" onclick="nkPress('5')">5</button>
+    <button class="nk" onclick="nkPress('6')">6</button>
+    <button class="nk ac" onclick="nkClear()">AC</button>
+    <button class="nk" onclick="nkPress('1')">1</button>
+    <button class="nk" onclick="nkPress('2')">2</button>
+    <button class="nk" onclick="nkPress('3')">3</button>
+    <button class="nk sign" onclick="nkSign()">±</button>
+    <button class="nk zero" onclick="nkPress('0')" style="grid-column:span 2">0</button>
+    <button class="nk ok" onclick="closeNumpad()" style="grid-column:span 2">決定</button>
+  </div>
+</div>
+
+<script>
+  const SECTION_COUNT = 50;
+  let bagCount = 1;
+
+  function setBag(n, save = false) {
+    bagCount = n;
+    [1,2,3].forEach(v => {
+      const btn = document.getElementById(`bagBtn${v}`);
+      if (btn) btn.classList.toggle('active', v === n);
+    });
+    const lbl = document.getElementById('bagLabel');
+    if (lbl) lbl.style.display = n > 1 ? '' : 'none';
+    recalc();
+    if (save) autoSave();
+  }
+  const data = Array.from({ length: SECTION_COUNT }, () =>
+    ({ min: '', sec: '', cnt: '', adjM: 0, rowAdj: {} })
+  );
+
+  // スロット変数を先に宣言(recalc→autoSave から参照されるため)
+  const SLOT_FRUITS = ['🍎','🍊','🍋','🍇','🍓','🍑','🍒','🍍','🥝','🥥','🥦','🥕','🌽','🍅','🥬','🧄','🥔','🍆','🌶️','🥐'];
+  const SLOT_COUNT = 20;
+  const SLOT_KEY = 'timeCalcSlots';
+  const SLOT_NAME_KEY = 'timeCalcSlotNames';
+  let activeSlotIndex = 0;
+  let slots = (() => {
+    try { return JSON.parse(localStorage.getItem(SLOT_KEY)) || Array(SLOT_COUNT).fill(null); }
+    catch { return Array(SLOT_COUNT).fill(null); }
+  })();
+  let slotNames = (() => {
+    try { return JSON.parse(localStorage.getItem(SLOT_NAME_KEY)) || Array(SLOT_COUNT).fill(''); }
+    catch { return Array(SLOT_COUNT).fill(''); }
+  })();
+  const SLOT_AGING_KEY = 'timeCalcSlotAging';
+  let slotAging = (() => {
+    try { return JSON.parse(localStorage.getItem(SLOT_AGING_KEY)) || Array(SLOT_COUNT).fill(false); }
+    catch { return Array(SLOT_COUNT).fill(false); }
+  })();
+  function persistSlots() {
+    try { localStorage.setItem(SLOT_KEY, JSON.stringify(slots)); } catch {}
+  }
+  function persistSlotNames() {
+    try { localStorage.setItem(SLOT_NAME_KEY, JSON.stringify(slotNames)); } catch {}
+  }
+  function persistSlotAging() {
+    try { localStorage.setItem(SLOT_AGING_KEY, JSON.stringify(slotAging)); } catch {}
+  }
+
+  function init() {
+    const cont = document.getElementById('sectionsContainer');
+    for (let i = 0; i < SECTION_COUNT; i++) cont.appendChild(buildCard(i));
+    // 起動時にスロット0のデータを復元(あれば)
+    agingEnabled = slotAging[activeSlotIndex] || false;
+    renderAgingToggle();
+    if (slots[activeSlotIndex]) {
+      applyState(slots[activeSlotIndex]);
+    } else {
+      recalc();
+    }
+    ['startH','startM'].forEach(id =>
+      document.getElementById(id).addEventListener('input', () => { recalc(); autoSave(); })
+    );
+  }
+
+  function buildCard(i) {
+    const card = document.createElement('div');
+    card.className = 'section-card';
+    card.id = `card-${i}`;
+    card.innerHTML = `
+      <div class="section-top">
+        <div class="sec-num">${secLabel(i)}<span class="sec-num-idx">${i+1}</span></div>
+        <div class="time-cell">
+          <div class="time-cell-label">開始</div>
+          <div class="time-cell-val empty" id="start-${i}">--:--:--</div>
+        </div>
+        <div class="input-area">
+          <div class="input-group">
+            <input type="number" class="num-input" id="min-${i}" placeholder="分" min="0" max="999" oninput="onInput(${i})">
+            <label>分</label>
+          </div>
+          <span class="input-sep">+</span>
+          <div class="input-group">
+            <input type="number" class="num-input" id="sec-${i}" placeholder="秒" min="0" max="59" oninput="onInput(${i})">
+            <label>秒</label>
+          </div>
+          <span class="times-sign">×</span>
+          <div class="input-group">
+            <input type="number" class="num-input" id="cnt-${i}" placeholder="回" min="0" max="999" oninput="onInput(${i})">
+            <label>回</label>
+            <span class="cnt-mult" id="cnt-mult-${i}"></span>
+          </div>
+        </div>
+        <div class="end-cell">
+          <div class="time-cell-label">終了</div>
+          <div class="time-cell-val empty" id="end-${i}">--:--:--</div>
+          <div class="dur-text" id="dur-${i}"></div>
+        </div>
+      </div>
+      <div class="timeline-row" id="tl-${i}"></div>
+    `;
+    return card;
+  }
+
+  function padStartInput(el) {
+    const v = parseInt(el.value, 10);
+    if (!isNaN(v)) el.value = String(v).padStart(2, '0');
+  }
+
+  function onInput(i) {
+    data[i].min = document.getElementById(`min-${i}`).value;
+    data[i].sec = document.getElementById(`sec-${i}`).value;
+    data[i].cnt = document.getElementById(`cnt-${i}`).value;
+    recalc();
+    autoSave();
+  }
+
+  function rowAdjChange(i, r) {
+    const el = document.getElementById(`row-adj-${i}-${r}`);
+    data[i].rowAdj[r] = parseInt(el ? el.value : 0) || 0;
+    // recalcはcloseNumpad側で実行(DOM再構築でアクティブ入力が消えるのを防ぐ)
+  }
+
+  function recalc() {
+    const h0 = parseInt(document.getElementById('startH').value) || 0;
+    const m0 = parseInt(document.getElementById('startM').value) || 0;
+    let cur = h0 * 3600 + m0 * 60; // 秒単位で管理
+
+    let totalSecs = 0;
+    let totalRep = 0;
+    let lastEndSec = null;
+
+    for (let i = 0; i < SECTION_COUNT; i++) {
+      const card      = document.getElementById(`card-${i}`);
+      const startEl   = document.getElementById(`start-${i}`);
+      const endEl     = document.getElementById(`end-${i}`);
+      const durEl     = document.getElementById(`dur-${i}`);
+      const tlRow     = document.getElementById(`tl-${i}`);
+
+      const minVal = parseFloat(data[i].min);
+      const secVal = parseFloat(data[i].sec);
+      const cntVal = parseFloat(data[i].cnt);
+      const hasMin = data[i].min !== '' && !isNaN(minVal);
+      const hasSec = data[i].sec !== '' && !isNaN(secVal);
+      const hasCnt = data[i].cnt !== '' && !isNaN(cntVal);
+      const hasAny = hasMin || hasSec;
+
+      startEl.textContent = fmtSec(cur);
+      startEl.classList.remove('empty');
+
+      if (hasAny && hasCnt) {
+        const perRep = (hasMin ? minVal * 60 : 0) + (hasSec ? secVal : 0);
+        const totalDur = perRep * cntVal;
+
+        endEl.textContent = fmtSec(cur + totalDur);
+        endEl.classList.remove('empty');
+        durEl.textContent = fmtDur(totalDur);
+
+        card.classList.add('has-value');
+
+        tlRow.innerHTML = '';
+        let cumRowAdj = 0;
+        for (let r = 1; r <= cntVal; r++) {
+          const isLast = r === cntVal;
+          cumRowAdj += (data[i].rowAdj[r] || 0) * 60;
+          const t = cur + perRep * r + cumRowAdj;
+          const item = document.createElement('div');
+          item.className = 'tl-item' + (isLast ? ' is-end' : '');
+
+          const cumRep = totalRep + r;
+          const bagDisp = bagCount > 1
+            ? `<span class="tl-bag-num">${r * bagCount}袋</span>`
+            : '';
+          const cumDisp = isLast && bagCount > 1
+            ? `<span class="tl-bag-num" style="margin-left:auto;padding-left:10px;">累計${cumRep * bagCount}袋</span>`
+            : '';
+          const rowAdjVal = data[i].rowAdj[r] || 0;
+          const agingMin = agingEnabled ? (parseInt(document.getElementById('agingMin').value) || 0) : 0;
+          const agingDisp = agingMin > 0
+            ? `<span style="font-size:12px;font-weight:700;color:#c05800;background:#ffe5b0;border-radius:5px;padding:2px 6px;white-space:nowrap;">熟${fmtSec(t + agingMin * 60)}</span>`
+            : '';
+          item.innerHTML = `
+            <div class="tl-cum">${cumRep}</div>
+            <div class="tl-bubble">
+              <div class="tl-rep">${secLabel(i)}−${r}回目</div>
+              <div class="tl-time">${fmtSec(t)}</div>
+              ${agingDisp}
+              <input type="number" class="row-adj-input" id="row-adj-${i}-${r}" value="${rowAdjVal}" oninput="rowAdjChange(${i},${r})">
+              <button class="row-adj-btn${rowAdjVal>0?' pos':rowAdjVal<0?' neg':''}" onclick="openNumpad(document.getElementById('row-adj-${i}-${r}'))">${rowAdjVal>0?'+':''}${rowAdjVal !== 0 ? rowAdjVal+'分' : '調整'}</button>
+              ${bagDisp}
+              ${cumDisp}
+            </div>`;
+          tlRow.appendChild(item);
+          attachNumpad(document.getElementById(`row-adj-${i}-${r}`));
+        }
+
+        const multEl = document.getElementById(`cnt-mult-${i}`);
+        if (multEl) multEl.textContent = bagCount > 1 ? `→${cntVal * bagCount}袋` : '';
+
+        lastEndSec = cur + totalDur + cumRowAdj;
+        cur += totalDur + cumRowAdj;
+        totalSecs += totalDur + cumRowAdj;
+        totalRep += cntVal;
+      } else {
+        endEl.textContent = '--:--:--';
+        endEl.classList.add('empty');
+        durEl.textContent = '';
+        card.classList.remove('has-value');
+        tlRow.innerHTML = '';
+        const multElClear = document.getElementById(`cnt-mult-${i}`);
+        if (multElClear) multElClear.textContent = '';
+      }
+    }
+
+    document.getElementById('totalVal').textContent =
+      totalSecs > 0 ? fmtDur(totalSecs) : '―';
+    const hmEl = document.getElementById('totalValHM');
+    if (totalSecs > 0) {
+      const h = Math.floor(totalSecs / 3600);
+      const m = Math.floor((totalSecs % 3600) / 60);
+      hmEl.textContent = h > 0 ? `${h}時間${m}分` : '';
+    } else {
+      hmEl.textContent = '';
+    }
+    const lastEndBadge = document.getElementById('lastEndBadge');
+    const lastEndValEl = document.getElementById('lastEndVal');
+    if (lastEndSec !== null) {
+      lastEndBadge.style.display = '';
+      lastEndValEl.textContent = fmtSec(lastEndSec);
+    } else {
+      lastEndBadge.style.display = 'none';
+    }
+    const repEl = document.getElementById('totalRepVal');
+    if (totalRep > 0) {
+      repEl.textContent = bagCount > 1 ? `${totalRep}→${totalRep * bagCount}袋` : `${totalRep}`;
+    } else {
+      repEl.textContent = '―';
+    }
+  }
+
+  // ── 熟成時間 保存(ON/OFF ────────────────────────
+  const AGING_SAVED_KEY = 'timeCalcAgingSaved';
+  let agingEnabled = false;
+
+  function agingInput() {
+    const v = parseInt(document.getElementById('agingMin').value) || 0;
+    try { localStorage.setItem(AGING_SAVED_KEY, v); } catch {}
+    recalc();
+  }
+
+  function agingOff() {
+    agingEnabled = !agingEnabled;
+    slotAging[activeSlotIndex] = agingEnabled;
+    persistSlotAging();
+    renderAgingToggle();
+    recalc();
+  }
+
+  function renderAgingToggle() {
+    const btn = document.getElementById('agingToggleBtn');
+    if (!btn) return;
+    if (agingEnabled) {
+      btn.textContent = 'ON';
+      btn.style.background = 'rgba(80,200,120,0.35)';
+      btn.style.borderColor = 'rgba(100,220,140,0.7)';
+      btn.style.color = '#afffcb';
+    } else {
+      btn.textContent = 'OFF';
+      btn.style.background = 'rgba(255,80,80,0.35)';
+      btn.style.borderColor = 'rgba(255,120,120,0.7)';
+      btn.style.color = '#ffaaaa';
+    }
+  }
+
+  // 起動時に保存値を復元
+  (() => {
+    const saved = localStorage.getItem(AGING_SAVED_KEY);
+    if (saved !== null) document.getElementById('agingMin').value = saved;
+    renderAgingToggle();
+  })();
+  // ─────────────────────────────────────────────
+
+  // 秒数 → HH:MM:SS
+  function fmtSec(totalSec) {
+    const sign = totalSec < 0 ? '-' : '';
+    const abs = Math.abs(Math.round(totalSec));
+    const h = Math.floor(abs / 3600);
+    const m = Math.floor((abs % 3600) / 60);
+    const s = abs % 60;
+    return `${sign}${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  // 秒数 → 表示用(分秒)
+  function fmtDur(totalSec) {
+    const sign = totalSec < 0 ? '-' : '';
+    const abs = Math.abs(Math.round(totalSec));
+    const m = Math.floor(abs / 60);
+    const s = abs % 60;
+    return s > 0 ? `${sign}${m}分${s}秒` : `${sign}${m}分`;
+  }
+
+  function secLabel(i) {
+    let label = '', n = i;
+    do {
+      label = String.fromCharCode(65 + (n % 26)) + label;
+      n = Math.floor(n / 26) - 1;
+    } while (n >= 0);
+    return label;
+  }
+
+  function clearAll() {
+    for (let i = 0; i < SECTION_COUNT; i++) {
+      data[i] = { min: '', sec: '', cnt: '', adjM: 0, rowAdj: {} };
+      document.getElementById(`min-${i}`).value = '';
+      document.getElementById(`sec-${i}`).value = '';
+      document.getElementById(`cnt-${i}`).value = '';
+    }
+    document.getElementById('startH').value = '07';
+    document.getElementById('startM').value = '00';
+    setBag(1);
+    recalc();
+  }
+
+  function resetAll() {
+    clearAll();
+    if (activeSlotIndex !== null) {
+      slots[activeSlotIndex] = null;
+      persistSlots();
+      renderSlotBar();
+    }
+  }
+
+  function openResetToast() {
+    document.getElementById('resetOverlay').classList.add('open');
+    document.getElementById('resetToast').classList.add('open');
+  }
+  function closeResetToast() {
+    document.getElementById('resetOverlay').classList.remove('open');
+    document.getElementById('resetToast').classList.remove('open');
+  }
+  function confirmReset() {
+    closeResetToast();
+    slots = Array(SLOT_COUNT).fill(null);
+    slotAging = Array(SLOT_COUNT).fill(false);
+    persistSlots();
+    persistSlotAging();
+    clearAll();
+    document.getElementById('agingMin').value = '0';
+    agingEnabled = false;
+    renderAgingToggle();
+    recalc();
+    renderSlotBar();
+  }
+
+  init();
+
+  // ── テンキー ──
+  let numpadTarget = null;   // 現在フォーカス中のinput要素
+  let numpadStr = '0';       // テンキー入力中の文字列
+
+  // ラベル定義(input id → 表示名)
+  const FIELD_LABELS = {
+    startH: '開始 時', startM: '開始 分', startS: '開始 秒'
+  };
+  function getLabel(el) {
+    if (FIELD_LABELS[el.id]) return FIELD_LABELS[el.id];
+    const m = el.id.match(/^(\w+?)-(\d+)$/);
+    if (!m) return '';
+    const sec = secLabel(parseInt(m[2]));
+    const names = { min:'分', sec:'秒', cnt:'回数', adjM:'調整(分)', adjS:'調整(秒)' };
+    return `セクション ${sec}  ${names[m[1]] || m[1]}`;
+  }
+
+  function openNumpad(el) {
+    if (numpadTarget) numpadTarget.classList.remove('active');
+    numpadTarget = el;
+    el.classList.add('active');
+    numpadStr = el.value !== '' && el.value !== '0' ? String(parseInt(el.value)||0) : '0';
+    document.getElementById('numpadDisplay').textContent = numpadStr;
+    document.getElementById('numpadLabel').textContent = getLabel(el);
+    document.getElementById('numpadOverlay').classList.add('open');
+    document.getElementById('numpad').classList.add('open');
+    document.body.classList.add('numpad-open');
+    // フォーカスを外してデバイスキーボードを防ぐ
+    el.blur();
+  }
+
+  function closeNumpad() {
+    if (numpadTarget) {
+      const savedId = numpadTarget.id;
+      const finalVal = numpadStr === '' || numpadStr === '-' ? '0' : numpadStr;
+      numpadTarget.value = finalVal;
+      numpadTarget.classList.remove('active');
+      numpadTarget = null;
+
+      const rowAdjMatch = savedId.match(/^row-adj-(\d+)-(\d+)$/);
+      if (rowAdjMatch) {
+        data[parseInt(rowAdjMatch[1])].rowAdj[parseInt(rowAdjMatch[2])] = parseInt(finalVal) || 0;
+        recalc();
+        autoSave();
+      } else {
+        const el = document.getElementById(savedId);
+        if (el) el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    document.getElementById('numpadOverlay').classList.remove('open');
+    document.getElementById('numpad').classList.remove('open');
+    document.body.classList.remove('numpad-open');
+  }
+
+  function nkSync() {
+    document.getElementById('numpadDisplay').textContent = numpadStr;
+    if (numpadTarget) {
+      numpadTarget.value = numpadStr === '' || numpadStr === '-' ? '0' : numpadStr;
+      numpadTarget.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  function nkPress(digit) {
+    if (numpadStr === '0' || numpadStr === '') {
+      numpadStr = digit;
+    } else {
+      if (numpadStr.replace('-','').length >= 4) return; // 最大4桁
+      numpadStr += digit;
+    }
+    nkSync();
+  }
+
+  function nkClear() {
+    numpadStr = '0';
+    nkSync();
+  }
+
+  function nkSign() {
+    if (numpadStr === '0') return;
+    if (numpadStr.startsWith('-')) {
+      numpadStr = numpadStr.slice(1);
+    } else {
+      numpadStr = '-' + numpadStr;
+    }
+    nkSync();
+  }
+
+  function nkDel() {
+    if (numpadStr.length <= 1 || numpadStr === '-0') {
+      numpadStr = '0';
+    } else {
+      numpadStr = numpadStr.slice(0, -1);
+    }
+    nkSync();
+  }
+
+  // 全入力欄にテンキーを紐付け
+  function attachNumpad(el) {
+    el.classList.add('numpad-target');
+    el.setAttribute('readonly', true);
+    el.addEventListener('click', () => openNumpad(el));
+    el.addEventListener('focus', () => openNumpad(el));
+  }
+
+  // init後に全input登録
+  function initNumpad() {
+    ['startH','startM','agingMin'].forEach(id => attachNumpad(document.getElementById(id)));
+    for (let i = 0; i < SECTION_COUNT; i++) {
+      ['min','sec','cnt'].forEach(f => {
+        const el = document.getElementById(`${f}-${i}`);
+        if (el) attachNumpad(el);
+      });
+    }
+  }
+  initNumpad();
+
+  // ── スロット保存・読込 ──
+
+  function getCurrentState() {
+    return {
+      startH: document.getElementById('startH').value,
+      startM: document.getElementById('startM').value,
+      bagCount: bagCount,
+      data: data.map(d => ({ ...d }))
+    };
+  }
+
+  function applyState(state) {
+    document.getElementById('startH').value = String(parseInt(state.startH) || 7).padStart(2, '0');
+    document.getElementById('startM').value = String(parseInt(state.startM) || 0).padStart(2, '0');
+    setBag(state.bagCount || 1);
+    for (let i = 0; i < SECTION_COUNT; i++) {
+      const d = state.data[i] || { min: '', sec: '', cnt: '', adjM: 0, rowAdj: {} };
+      data[i] = { ...d, rowAdj: { ...(d.rowAdj || {}) } };
+      document.getElementById(`min-${i}`).value = d.min;
+      document.getElementById(`sec-${i}`).value = d.sec;
+      document.getElementById(`cnt-${i}`).value = d.cnt;
+    }
+    recalc();
+  }
+
+  function slotTap(idx) {
+    activeSlotIndex = idx;
+    agingEnabled = slotAging[idx] || false;
+    renderAgingToggle();
+    if (slots[idx]) {
+      applyState(slots[idx]);
+    } else {
+      clearAll();
+    }
+    renderSlotBar();
+  }
+
+  function autoSave() {
+    if (activeSlotIndex === null) return;
+    const wasEmpty = !slots[activeSlotIndex];
+    slots[activeSlotIndex] = getCurrentState();
+    persistSlots();
+    if (wasEmpty) renderSlotBar();
+  }
+
+  function renderSlotBar() {
+    const bar = document.getElementById('slotBar');
+    bar.querySelectorAll('.slot-btn').forEach(el => el.remove());
+    SLOT_FRUITS.forEach((fruit, idx) => {
+      const btn = document.createElement('button');
+      const name = slotNames[idx] || '';
+      btn.className = 'slot-btn' + (slots[idx] ? ' has-data' : '') + (name ? ' has-name' : '') + (activeSlotIndex === idx ? ' active-slot' : '');
+      const statusText = name ? name : (slots[idx] ? '保存済' : '空');
+      btn.innerHTML = `<span class="slot-icon">${fruit}</span><span class="slot-status">${statusText}</span>`;
+      // タップ:スロット切替
+      btn.addEventListener('click', () => slotTap(idx));
+      // 長押し:名前編集
+      let pressTimer = null;
+      btn.addEventListener('touchstart', () => {
+        pressTimer = setTimeout(() => openNameModal(idx, fruit), 600);
+      }, { passive: true });
+      btn.addEventListener('touchend', () => clearTimeout(pressTimer));
+      btn.addEventListener('touchmove', () => clearTimeout(pressTimer));
+      btn.addEventListener('mousedown', () => {
+        pressTimer = setTimeout(() => openNameModal(idx, fruit), 600);
+      });
+      btn.addEventListener('mouseup', () => clearTimeout(pressTimer));
+      bar.appendChild(btn);
+    });
+  }
+
+  let editingSlotIdx = null;
+  function openNameModal(idx, fruit) {
+    editingSlotIdx = idx;
+    document.getElementById('nameModalIcon').textContent = fruit;
+    document.getElementById('nameInput').value = slotNames[idx] || '';
+    document.getElementById('nameOverlay').classList.add('open');
+    document.getElementById('nameModal').classList.add('open');
+    setTimeout(() => document.getElementById('nameInput').focus(), 100);
+  }
+  function closeNameModal() {
+    document.getElementById('nameOverlay').classList.remove('open');
+    document.getElementById('nameModal').classList.remove('open');
+    editingSlotIdx = null;
+  }
+  function saveSlotName() {
+    if (editingSlotIdx === null) return;
+    slotNames[editingSlotIdx] = document.getElementById('nameInput').value.trim();
+    persistSlotNames();
+    closeNameModal();
+    renderSlotBar();
+  }
+
+  // 削除確認トースト
+  let pendingDeleteIdx = null;
+  function showDeleteConfirm(idx, fruit) {
+    pendingDeleteIdx = idx;
+    document.getElementById('toastIcon').textContent = fruit;
+    document.getElementById('toastMsg').textContent = 'このスロットを削除しますか?';
+    document.getElementById('toastConfirmBtn').onclick = () => {
+      slots[pendingDeleteIdx] = null;
+      persistSlots();
+      if (activeSlotIndex === pendingDeleteIdx) activeSlotIndex = null;
+      closeSlotToast();
+      renderSlotBar();
+    };
+    document.getElementById('slotOverlay').classList.add('open');
+    document.getElementById('slotToast').classList.add('open');
+  }
+  function closeSlotToast() {
+    document.getElementById('slotOverlay').classList.remove('open');
+    document.getElementById('slotToast').classList.remove('open');
+    pendingDeleteIdx = null;
+  }
+
+function scrollSlots(dir) {
+    document.getElementById('slotBar').scrollBy({ left: dir * 200, behavior: 'smooth' });
+  }
+
+  renderSlotBar();
+
+  function adjustPadding() {
+    const h = document.querySelector('.header').offsetHeight;
+    document.getElementById('scrollContainer').style.top = h + 'px';
+  }
+  adjustPadding();
+  window.addEventListener('resize', adjustPadding);
+
+</script>
+</body>
+</html>
