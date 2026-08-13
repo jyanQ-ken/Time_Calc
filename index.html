@@ -1400,6 +1400,13 @@ function scrollSlots(dir) {
   adjustPadding();
   window.addEventListener('resize', adjustPadding);
 
+  // オフライン利用のためService Workerを登録
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
 </script>
 </body>
 </html>
