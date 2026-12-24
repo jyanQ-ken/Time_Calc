@@ -724,12 +724,29 @@
     .cmp-fruit { font-size: 28px; line-height: 1.1; }
     .cmp-name { font-size: 13px; font-weight: 700; }
     .cmp-sub { font-size: 11px; color: #556; font-weight: 600; }
-    .cmp-item + .cmp-item { border-top: 1px dashed #c5d0ea; margin-top: 5px; padding-top: 5px; }
-    .cmp-time { font-size: 19px; font-weight: 700; color: #1a56db; line-height: 1.2; }
+    /* 区分(A・B…)ごとに色を変える */
+    .cmp-item { background: var(--bg); border-left: 6px solid var(--c); border-radius: 6px; padding: 4px 2px; }
+    .cmp-item + .cmp-item { margin-top: 5px; }
+    .cmp-item.first { border-top: 4px solid var(--c); }
+    .cmp-start {
+      background: var(--c); color: white; font-size: 11px; font-weight: 700;
+      border-radius: 4px; margin: -2px 4px 3px; padding: 1px 0;
+    }
+    .cmp-sec0 { --c: #1a56db; --bg: #e3ecfd; }
+    .cmp-sec1 { --c: #15803d; --bg: #e0f4e6; }
+    .cmp-sec2 { --c: #c2410c; --bg: #ffedd9; }
+    .cmp-sec3 { --c: #7e22ce; --bg: #f1e6fc; }
+    .cmp-sec4 { --c: #be185d; --bg: #fde5ef; }
+    .cmp-sec5 { --c: #0f766e; --bg: #dcf3f1; }
+    .cmp-time { font-size: 19px; font-weight: 700; color: #1c2333; line-height: 1.2; }
     .cmp-info { font-size: 12px; color: #333; font-weight: 700; }
+    .cmp-badge {
+      display: inline-block; min-width: 18px; background: var(--c); color: white;
+      border-radius: 4px; padding: 0 4px; margin-right: 3px; font-size: 13px;
+    }
     .cmp-aging {
-      display: inline-block; font-size: 12px; font-weight: 700; color: #c05800;
-      background: #ffe5b0; border-radius: 5px; padding: 1px 6px; margin-top: 2px;
+      display: inline-block; font-size: 12px; font-weight: 700; color: #a04800;
+      background: white; border: 1px solid #f0a95c; border-radius: 5px; padding: 0 5px; margin-top: 2px;
     }
     .cmp-table tbody tr.cmp-gap th, .cmp-table tbody tr.cmp-gap td { background: #e6e9f0; color: #777; font-size: 12px; }
     .cmp-table tbody tr.cmp-gap td { text-align: left; padding-left: 12px; }
@@ -1514,7 +1531,9 @@ function scrollSlots(dir) {
         const time = cur + perRep * r + cumRowAdj;
         items.push({
           no: totalRep + r,
-          label: `${secLabel(i)}−${r}回目`,
+          sec: i,
+          rep: r,
+          first: !items.length || items[items.length - 1].sec !== i,
           time,
           aging: agingMin > 0 ? time + agingMin * 60 : null,
           bags: bags > 1 ? (totalRep + r) * bags : null
@@ -1536,9 +1555,13 @@ function scrollSlots(dir) {
   function cmpCell(list, withNo) {
     const td = cmpEl('td');
     list.forEach(it => {
-      const box = cmpEl('div', 'cmp-item');
+      const box = cmpEl('div', `cmp-item cmp-sec${it.sec % 6}` + (it.first ? ' first' : ''));
+      if (it.first) box.appendChild(cmpEl('div', 'cmp-start', `ここから ${secLabel(it.sec)}`));
       box.appendChild(cmpEl('div', 'cmp-time', fmtSec(it.time)));
-      box.appendChild(cmpEl('div', 'cmp-info', (withNo ? `${it.no}回転 ` : '') + it.label));
+      const info = cmpEl('div', 'cmp-info', withNo ? `${it.no}回転 ` : '');
+      info.appendChild(cmpEl('span', 'cmp-badge', secLabel(it.sec)));
+      info.appendChild(document.createTextNode(`${it.rep}回目`));
+      box.appendChild(info);
       if (it.bags !== null) box.appendChild(cmpEl('div', 'cmp-sub', `累計${it.bags}袋`));
       if (it.aging !== null) box.appendChild(cmpEl('div', 'cmp-aging', `熟${fmtSec(it.aging)}`));
       td.appendChild(box);
