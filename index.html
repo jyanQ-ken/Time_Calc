@@ -159,35 +159,44 @@
     .time-cell-val { font-size: 25px; font-weight: 700; color: #1a56db; line-height: 1; }
     .time-cell-val.empty { color: #bbb; font-size: 18px; }
 
-    /* 入力エリア */
+    /* 入力エリア(分・秒・回は必ず1列。欄は画面の幅に合わせて伸び縮みする) */
     .input-area {
-      padding: 14px 13px;
+      padding: 14px 10px;
       display: flex;
       align-items: center;
-      gap: 9px;
+      justify-content: center;
+      gap: 6px;
       border-right: 1px solid #f0f2f5;
-      flex-wrap: wrap;
+      min-width: 0;
     }
     .input-group {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 3px;
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 110px;
+      position: relative;
     }
+    .input-group.g-sec { flex-grow: 0.7; max-width: 80px; }
     .input-group label { font-size: 16px; color: #444; font-weight: 600; white-space: nowrap; }
     .num-input {
-      width: 69px;
+      width: 100%;
+      min-width: 0;
+      height: 46px;
       font-size: 23px;
       font-weight: 600;
-      padding: 8px 4px;
+      padding: 0 2px;
       border: 1.5px solid #dde1ea;
       border-radius: 7px;
       text-align: center;
       background: #fafbff;
       color: #222;
     }
+    .g-sec .num-input { height: 40px; font-size: 19px; }
     .num-input:focus { outline: none; border-color: #1a56db; background: white; }
     .num-input::placeholder { color: #aaa; font-size: 15px; }
-    .times-sign { font-size: 21px; color: #777; font-weight: 700; padding: 0 3px; }
+    .times-sign { font-size: 19px; color: #777; font-weight: 700; }
     .input-sep { font-size: 16px; color: #888; }
 
     /* 終了セル */
@@ -322,6 +331,22 @@
     }
     .tl-adj-badge.pos { background: #e8f4e8; color: #27ae60; }
     .tl-adj-badge.neg { background: #fde8e8; color: #c0392b; }
+
+    /* 幅の狭いタブレット: 時刻の列を詰めて入力欄を広くする */
+    @media (max-width: 760px) {
+      .section-top { grid-template-columns: 40px 96px 1fr 96px; }
+      .time-cell, .end-cell { padding: 10px 6px; }
+      .time-cell-val { font-size: 19px; }
+      .input-area { padding: 14px 6px; gap: 4px; }
+    }
+    /* スマホ: 上の段に開始と終了、下の段に分・秒・回を1列 */
+    @media (max-width: 520px) {
+      .section-top { grid-template-columns: 44px 1fr 1fr; }
+      .sec-num { grid-column: 1; grid-row: 1 / 3; }
+      .time-cell { grid-column: 2; grid-row: 1; }
+      .end-cell { grid-column: 3; grid-row: 1; }
+      .input-area { grid-column: 2 / 4; grid-row: 2; border-top: 1px solid #f0f2f5; padding: 10px 6px 16px; }
+    }
 
     /* ── カスタムテンキー ── */
     /* 全入力欄はreadonlyにしてデバイスキーボードを抑制 */
@@ -638,7 +663,7 @@
       -webkit-tap-highlight-color: transparent;
     }
     .bag-btn.active { background: white; color: #1a56db; border-color: white; }
-    .cnt-mult { font-size: 12px; color: #222; font-weight: 700; white-space: nowrap; }
+    .cnt-mult { position: absolute; top: 100%; left: 0; right: 0; text-align: center; font-size: 12px; color: #222; font-weight: 700; white-space: nowrap; }
     .tl-bag-num { font-size: 11px; font-weight: 700; color: #222; margin-left: 8px; white-space: nowrap; }
 
 
@@ -965,17 +990,17 @@
           <div class="time-cell-val empty" id="start-${i}">--:--:--</div>
         </div>
         <div class="input-area">
-          <div class="input-group">
+          <div class="input-group g-min">
             <input type="number" class="num-input" id="min-${i}" placeholder="分" min="0" max="999" oninput="onInput(${i})">
             <label>分</label>
           </div>
           <span class="input-sep">+</span>
-          <div class="input-group">
+          <div class="input-group g-sec">
             <input type="number" class="num-input" id="sec-${i}" placeholder="秒" min="0" max="59" oninput="onInput(${i})">
             <label>秒</label>
           </div>
           <span class="times-sign">×</span>
-          <div class="input-group">
+          <div class="input-group g-cnt">
             <input type="number" class="num-input" id="cnt-${i}" placeholder="回" min="0" max="999" oninput="onInput(${i})">
             <label>回</label>
             <span class="cnt-mult" id="cnt-mult-${i}"></span>
