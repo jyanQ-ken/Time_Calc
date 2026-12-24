@@ -682,6 +682,58 @@
       background: rgba(0,0,0,0.4);
     }
     #resetOverlay.open { display: block; }
+
+    /* ── 比較画面 ── */
+    .compare-btn {
+      background: white; color: #1a56db; border: none; border-radius: 6px;
+      padding: 7px 18px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    #compareView {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: #eef1f7; flex-direction: column;
+    }
+    #compareView.open { display: flex; }
+    .cmp-bar {
+      background: #1a56db; color: white; padding: 10px 12px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    }
+    .cmp-bar button {
+      background: rgba(255,255,255,0.15); color: white;
+      border: 1.5px solid rgba(255,255,255,0.4); border-radius: 7px;
+      padding: 9px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+      touch-action: manipulation;
+    }
+    .cmp-bar button.active { background: white; color: #1a56db; border-color: white; }
+    .cmp-group { display: flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 600; }
+    .cmp-scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
+    .cmp-table { border-collapse: separate; border-spacing: 0; background: white; }
+    .cmp-table th, .cmp-table td {
+      border-right: 1px solid #dde1ea; border-bottom: 1px solid #dde1ea;
+      text-align: center; vertical-align: top; padding: 6px 4px;
+    }
+    .cmp-table thead th {
+      position: sticky; top: 0; z-index: 2; background: #dde6f8; color: #1a56db;
+      min-width: 132px; font-size: 12px; vertical-align: middle;
+    }
+    .cmp-table thead th:first-child { left: 0; z-index: 3; min-width: 68px; }
+    .cmp-table tbody th {
+      position: sticky; left: 0; z-index: 1; background: #f4f7ff; color: #334;
+      font-size: 14px; white-space: nowrap; vertical-align: middle;
+    }
+    .cmp-table tbody tr:nth-child(even) td { background: #fafbff; }
+    .cmp-fruit { font-size: 28px; line-height: 1.1; }
+    .cmp-name { font-size: 13px; font-weight: 700; }
+    .cmp-sub { font-size: 11px; color: #556; font-weight: 600; }
+    .cmp-item + .cmp-item { border-top: 1px dashed #c5d0ea; margin-top: 5px; padding-top: 5px; }
+    .cmp-time { font-size: 19px; font-weight: 700; color: #1a56db; line-height: 1.2; }
+    .cmp-info { font-size: 12px; color: #333; font-weight: 700; }
+    .cmp-aging {
+      display: inline-block; font-size: 12px; font-weight: 700; color: #c05800;
+      background: #ffe5b0; border-radius: 5px; padding: 1px 6px; margin-top: 2px;
+    }
+    .cmp-table tbody tr.cmp-gap th, .cmp-table tbody tr.cmp-gap td { background: #e6e9f0; color: #777; font-size: 12px; }
+    .cmp-table tbody tr.cmp-gap td { text-align: left; padding-left: 12px; }
+    .cmp-empty { padding: 40px 20px; text-align: center; font-weight: 700; color: #667; line-height: 1.8; }
   </style>
 </head>
 <body>
@@ -702,6 +754,7 @@
       <span id="bagLabel" style="display:none;font-size:13px;font-weight:700;color:white;">袋</span>
     </div>
 <button class="reset-btn" onclick="resetAll()">リセット</button>
+    <button class="compare-btn" onclick="openCompare()">📊 比較</button>
     <div class="total-badge">
       <div>累計回数</div>
       <div class="val" id="totalRepVal">―</div>
@@ -774,6 +827,24 @@
 
 <div id="scrollContainer">
   <div class="container" id="sectionsContainer"></div>
+</div>
+
+<!-- 比較画面(表示するだけで、データは書き換えない) -->
+<div id="compareView">
+  <div class="cmp-bar">
+    <button onclick="closeCompare()">← 戻る</button>
+    <div class="cmp-group">
+      <button id="cmpModeRep" onclick="setCompareMode('rep')">回転でそろえる</button>
+      <button id="cmpModeTime" onclick="setCompareMode('time')">時間でそろえる</button>
+    </div>
+    <div class="cmp-group" id="cmpBandGroup">
+      <span>幅</span>
+      <button id="cmpBand5" onclick="setCompareBand(5)">5分</button>
+      <button id="cmpBand10" onclick="setCompareBand(10)">10分</button>
+      <button id="cmpBand15" onclick="setCompareBand(15)">15分</button>
+    </div>
+  </div>
+  <div class="cmp-scroll" id="cmpScroll"></div>
 </div>
 
 <!-- テンキー -->
@@ -1399,6 +1470,195 @@ function scrollSlots(dir) {
   }
   adjustPadding();
   window.addEventListener('resize', adjustPadding);
+
+  // ── 比較画面 ──
+  // 保存データを読むだけ。ここからは保存も入力もしない
+  const CMP_VIEW_KEY = 'timeCalcCompareView';
+  const CMP_MAX_EMPTY_ROWS = 6; // これより長い空き時間は1行にまとめる
+  let cmpMode = 'rep';
+  let cmpBand = 10;
+  try {
+    const v = JSON.parse(localStorage.getItem(CMP_VIEW_KEY));
+    if (v && (v.mode === 'rep' || v.mode === 'time')) cmpMode = v.mode;
+    if (v && [5, 10, 15].includes(v.band)) cmpBand = v.band;
+  } catch {}
+
+  // 1つの果物の全回を計算する(recalcと同じ計算式)
+  function slotItems(idx) {
+    const state = slots[idx];
+    if (!state || !state.data) return null;
+    // 表示中の果物は画面の値そのまま。それ以外は切り替えたとき(applyState)と同じ扱い
+    const h0 = parseInt(state.startH) || (idx === activeSlotIndex ? 0 : 7);
+    const m0 = parseInt(state.startM) || 0;
+    const bags = state.bagCount || 1;
+    const agingMin = slotAging[idx] ? (parseInt(document.getElementById('agingMin').value) || 0) : 0;
+    const start = h0 * 3600 + m0 * 60;
+    let cur = start;
+    let totalRep = 0;
+    const items = [];
+
+    for (let i = 0; i < SECTION_COUNT; i++) {
+      const d = state.data[i];
+      if (!d) continue;
+      const minVal = parseFloat(d.min);
+      const secVal = parseFloat(d.sec);
+      const cntVal = parseFloat(d.cnt);
+      const hasMin = !isNaN(minVal);
+      const hasSec = !isNaN(secVal);
+      if (!(hasMin || hasSec) || isNaN(cntVal)) continue;
+
+      const perRep = (hasMin ? minVal * 60 : 0) + (hasSec ? secVal : 0);
+      let cumRowAdj = 0;
+      for (let r = 1; r <= cntVal; r++) {
+        cumRowAdj += ((d.rowAdj || {})[r] || 0) * 60;
+        const time = cur + perRep * r + cumRowAdj;
+        items.push({
+          no: totalRep + r,
+          label: `${secLabel(i)}−${r}回目`,
+          time,
+          aging: agingMin > 0 ? time + agingMin * 60 : null,
+          bags: bags > 1 ? (totalRep + r) * bags : null
+        });
+      }
+      cur += perRep * cntVal + cumRowAdj;
+      totalRep += cntVal;
+    }
+    return { idx, start, items };
+  }
+
+  function cmpEl(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function cmpCell(list, withNo) {
+    const td = cmpEl('td');
+    list.forEach(it => {
+      const box = cmpEl('div', 'cmp-item');
+      box.appendChild(cmpEl('div', 'cmp-time', fmtSec(it.time)));
+      box.appendChild(cmpEl('div', 'cmp-info', (withNo ? `${it.no}回転 ` : '') + it.label));
+      if (it.bags !== null) box.appendChild(cmpEl('div', 'cmp-sub', `累計${it.bags}袋`));
+      if (it.aging !== null) box.appendChild(cmpEl('div', 'cmp-aging', `熟${fmtSec(it.aging)}`));
+      td.appendChild(box);
+    });
+    return td;
+  }
+
+  // 回転でそろえる: 同じ通し回数を同じ行に
+  function fillByRep(tbody, cols) {
+    const byNo = cols.map(c => new Map(c.items.map(it => [it.no, it])));
+    const max = Math.max(...cols.map(c => c.items[c.items.length - 1].no));
+    for (let no = 1; no <= max; no++) {
+      const tr = cmpEl('tr');
+      tr.appendChild(cmpEl('th', '', String(no)));
+      byNo.forEach(m => tr.appendChild(cmpCell(m.has(no) ? [m.get(no)] : [], false)));
+      tbody.appendChild(tr);
+    }
+  }
+
+  // 時間でそろえる: 同じ時間帯を同じ行に
+  function fillByTime(tbody, cols) {
+    const band = cmpBand * 60;
+    const rows = new Map(); // 時間帯の番号 → 果物ごとの一覧
+    cols.forEach((c, col) => c.items.forEach(it => {
+      const key = Math.floor(Math.round(it.time) / band);
+      if (!rows.has(key)) rows.set(key, cols.map(() => []));
+      rows.get(key)[col].push(it);
+    }));
+
+    const addRow = (key, lists) => {
+      const tr = cmpEl('tr');
+      tr.appendChild(cmpEl('th', '', fmtSec(key * band).slice(0, -3) + '〜'));
+      lists.forEach(list => tr.appendChild(cmpCell(list.sort((a, b) => a.time - b.time), true)));
+      tbody.appendChild(tr);
+    };
+
+    let prev = null;
+    [...rows.keys()].sort((a, b) => a - b).forEach(key => {
+      if (prev !== null) {
+        const empty = key - prev - 1;
+        if (empty > CMP_MAX_EMPTY_ROWS) {
+          const tr = cmpEl('tr', 'cmp-gap');
+          tr.appendChild(cmpEl('th', '', '⋮'));
+          const td = cmpEl('td', '', `空き 約${fmtDur(empty * band)}`);
+          td.colSpan = cols.length;
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+        } else {
+          for (let k = prev + 1; k < key; k++) addRow(k, cols.map(() => []));
+        }
+      }
+      addRow(key, rows.get(key));
+      prev = key;
+    });
+  }
+
+  function renderCompare() {
+    document.getElementById('cmpModeRep').classList.toggle('active', cmpMode === 'rep');
+    document.getElementById('cmpModeTime').classList.toggle('active', cmpMode === 'time');
+    document.getElementById('cmpBandGroup').style.display = cmpMode === 'time' ? '' : 'none';
+    [5, 10, 15].forEach(n =>
+      document.getElementById(`cmpBand${n}`).classList.toggle('active', cmpBand === n));
+
+    const wrap = document.getElementById('cmpScroll');
+    wrap.textContent = '';
+    const cols = SLOT_FRUITS.map((_, idx) => slotItems(idx)).filter(c => c && c.items.length);
+    if (!cols.length) {
+      wrap.appendChild(cmpEl('div', 'cmp-empty', '比較できるデータがありません。分や秒と、回数を入力すると表示されます。'));
+      return;
+    }
+
+    const table = cmpEl('table', 'cmp-table');
+    const thead = cmpEl('thead');
+    const htr = cmpEl('tr');
+    htr.appendChild(cmpEl('th', '', cmpMode === 'rep' ? '回転' : '時間'));
+    cols.forEach(c => {
+      const th = cmpEl('th');
+      th.appendChild(cmpEl('div', 'cmp-fruit', SLOT_FRUITS[c.idx]));
+      if (slotNames[c.idx]) th.appendChild(cmpEl('div', 'cmp-name', slotNames[c.idx]));
+      th.appendChild(cmpEl('div', 'cmp-sub', `開始 ${fmtSec(c.start).slice(0, -3)}`));
+      htr.appendChild(th);
+    });
+    thead.appendChild(htr);
+    table.appendChild(thead);
+
+    const tbody = cmpEl('tbody');
+    (cmpMode === 'rep' ? fillByRep : fillByTime)(tbody, cols);
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+  }
+
+  function saveCompareView() {
+    try { localStorage.setItem(CMP_VIEW_KEY, JSON.stringify({ mode: cmpMode, band: cmpBand })); } catch {}
+  }
+  function setCompareMode(mode) {
+    cmpMode = mode;
+    saveCompareView();
+    renderCompare();
+    document.getElementById('cmpScroll').scrollTop = 0;
+  }
+  function setCompareBand(n) {
+    cmpBand = n;
+    saveCompareView();
+    renderCompare();
+    document.getElementById('cmpScroll').scrollTop = 0;
+  }
+
+  // タブレットの「戻る」操作でも比較画面だけが閉じるようにする
+  function openCompare() {
+    closeNumpad();
+    renderCompare();
+    document.getElementById('compareView').classList.add('open');
+    history.pushState({ compare: true }, '');
+  }
+  function closeCompare() {
+    history.back();
+  }
+  window.addEventListener('popstate', () => {
+    document.getElementById('compareView').classList.remove('open');
+  });
 
   // オフライン利用のためService Workerを登録
   if ('serviceWorker' in navigator) {
