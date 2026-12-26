@@ -771,6 +771,64 @@
     .cmp-table tbody tr.cmp-gap th, .cmp-table tbody tr.cmp-gap td { background: #e6e9f0; color: #777; font-size: 12px; }
     .cmp-table tbody tr.cmp-gap td { text-align: left; padding-left: 12px; }
     .cmp-empty { padding: 40px 20px; text-align: center; font-weight: 700; color: #667; line-height: 1.8; }
+
+    /* ── 名前の種類の色(欄全体)。色粉と全粒粉の両方は全粒粉を優先 ── */
+    .kind-cream { --kind: #fbf1d8; }
+    .kind-iro   { --kind: #ffe34d; }
+    .kind-zen   {
+      --kind: #b9895a;
+      --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24  0 0 0 0 0.13  0 0 0 0 0.04  3.2 0 0 0 -1.2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .section-card.named { opacity: 1; background: var(--grain, none), var(--kind); }
+    .section-card.named .time-cell,
+    .section-card.named .end-cell,
+    .section-card.named .input-area { background: transparent; border-color: rgba(0,0,0,0.1); }
+    .section-card.kind-zen .time-cell,
+    .section-card.kind-zen .end-cell,
+    .section-card.kind-zen .input-area { background: rgba(255,255,255,0.72); }
+    .section-card.named .timeline-row { background: transparent; border-top-color: rgba(0,0,0,0.12); }
+
+    .name-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid rgba(0,0,0,0.08); }
+    .name-btn {
+      background: white; color: #1a56db; border: 1.5px solid #c5d0ea; border-radius: 7px;
+      padding: 5px 12px; font-size: 15px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+    }
+    .name-btn.set { color: #222; border-color: rgba(0,0,0,0.3); font-size: 18px; }
+    .name-info { font-size: 13px; font-weight: 700; color: #333; background: rgba(255,255,255,0.85); border-radius: 5px; padding: 1px 7px; }
+    .name-info:empty { display: none; }
+
+    /* ── 名前の画面(選ぶ・作る・管理) ── */
+    #nameSheet { display: none; position: fixed; inset: 0; z-index: 300; background: #eef1f7; flex-direction: column; }
+    #nameSheet.open { display: flex; }
+    .ns-body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 60px; }
+    .ns-inner { max-width: 640px; margin: 0 auto; }
+    .ns-btn {
+      background: white; color: #1a56db; border: 1.5px solid #c5d0ea; border-radius: 8px;
+      padding: 9px 14px; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+    }
+    .ns-btn.active, .ns-btn.main { background: #1a56db; color: white; border-color: #1a56db; }
+    .ns-btn.danger { color: #c0392b; }
+    .ns-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+    .ns-label { font-size: 13px; font-weight: 700; color: #445; min-width: 52px; }
+    .ns-item { display: flex; align-items: stretch; gap: 6px; margin-bottom: 8px; }
+    .ns-pick {
+      flex: 1; min-width: 0; text-align: left; border: 2px solid rgba(0,0,0,0.18); border-radius: 9px;
+      background: var(--grain, none), var(--kind); padding: 8px 10px; cursor: pointer; color: #222;
+    }
+    .ns-pick.current { border-color: #1a56db; border-width: 4px; }
+    .ns-name { display: inline-block; font-size: 18px; font-weight: 700; margin-right: 8px; }
+    .kind-zen .ns-name { background: rgba(255,255,255,0.85); border-radius: 5px; padding: 0 6px; }
+    .ns-title { font-size: 15px; font-weight: 700; color: #334; margin: 18px 0 8px; }
+    .ns-note { font-size: 12px; color: #556; line-height: 1.7; margin-bottom: 8px; }
+    .ns-form { background: white; border-radius: 10px; padding: 14px; }
+    .ns-form input[type=text] { font-size: 18px; padding: 8px 10px; border: 1.5px solid #c5d0ea; border-radius: 8px; max-width: 100%; }
+    .ns-form label.ns-check { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; margin-right: 16px; padding: 6px 0; }
+    .ns-form input[type=checkbox] { width: 22px; height: 22px; }
+
+    .cmp-item.named { background: var(--grain, none), var(--kind); }
+    .cmp-name-tag { display: inline-block; font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0 5px; }
+    .cmp-item.named .cmp-info { background: rgba(255,255,255,0.75); border-radius: 4px; }
+    .cmp-item.named .cmp-time { background: rgba(255,255,255,0.75); border-radius: 4px; }
   </style>
 </head>
 <body>
@@ -784,25 +842,12 @@
       <span class="hms-sep">:</span>
       <input type="number" class="hms-input" id="startM" placeholder="00" min="0" max="59" value="00" oninput="padStartInput(this)" onblur="padStartInput(this)">
     </div>
-    <div class="bag-select">
-<button class="bag-btn active" id="bagBtn1" onclick="setBag(1,true)">1</button>
-      <button class="bag-btn" id="bagBtn2" onclick="setBag(2,true)">2</button>
-      <button class="bag-btn" id="bagBtn3" onclick="setBag(3,true)">3</button>
-      <span id="bagLabel" style="display:none;font-size:13px;font-weight:700;color:white;">袋</span>
-    </div>
-<button class="reset-btn" onclick="resetAll()">リセット</button>
+    <button class="reset-btn" onclick="resetAll()">リセット</button>
+    <button class="compare-btn" onclick="openNameSheet(null)">🏷 名前の管理</button>
     <button class="compare-btn" onclick="openCompare()">📊 比較</button>
     <div class="total-badge">
       <div>累計回数</div>
       <div class="val" id="totalRepVal">―</div>
-    </div>
-    <div class="total-badge">
-      <div style="font-size:11px;font-weight:700;margin-bottom:4px;opacity:0.85;">熟成時間</div>
-      <div style="display:flex;align-items:center;gap:5px;">
-        <input type="number" id="agingMin" value="0" class="num-input" style="width:52px;font-size:19px;background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.3);color:white;" oninput="agingInput()">
-        <span style="font-size:13px;font-weight:700;">分</span>
-      </div>
-      <button id="agingToggleBtn" onclick="agingOff()" style="margin-top:6px;width:100%;font-size:13px;font-weight:700;padding:5px 0;border-radius:7px;border:2px solid rgba(255,255,255,0.5);background:rgba(255,255,255,0.15);color:white;cursor:pointer;">ON</button>
     </div>
     <div class="total-badge">
       <div>合計時間</div>
@@ -884,6 +929,16 @@
   <div class="cmp-scroll" id="cmpScroll"></div>
 </div>
 
+<!-- 名前の画面(中身はscriptで作る) -->
+<div id="nameSheet">
+  <div class="cmp-bar">
+    <button onclick="closeNameSheet()">← 戻る</button>
+    <strong id="nsTitle"></strong>
+  </div>
+  <div class="ns-body"><div class="ns-inner" id="nsBody"></div></div>
+</div>
+<input type="file" id="backupFile" accept=".json,application/json" hidden onchange="importBackupFile(this)">
+
 <!-- テンキー -->
 <div id="numpadOverlay" onclick="closeNumpad()"></div>
 <div id="numpad">
@@ -911,19 +966,6 @@
 
 <script>
   const SECTION_COUNT = 50;
-  let bagCount = 1;
-
-  function setBag(n, save = false) {
-    bagCount = n;
-    [1,2,3].forEach(v => {
-      const btn = document.getElementById(`bagBtn${v}`);
-      if (btn) btn.classList.toggle('active', v === n);
-    });
-    const lbl = document.getElementById('bagLabel');
-    if (lbl) lbl.style.display = n > 1 ? '' : 'none';
-    recalc();
-    if (save) autoSave();
-  }
   const data = Array.from({ length: SECTION_COUNT }, () =>
     ({ min: '', sec: '', cnt: '', adjM: 0, rowAdj: {} })
   );
@@ -942,27 +984,47 @@
     try { return JSON.parse(localStorage.getItem(SLOT_NAME_KEY)) || Array(SLOT_COUNT).fill(''); }
     catch { return Array(SLOT_COUNT).fill(''); }
   })();
-  const SLOT_AGING_KEY = 'timeCalcSlotAging';
-  let slotAging = (() => {
-    try { return JSON.parse(localStorage.getItem(SLOT_AGING_KEY)) || Array(SLOT_COUNT).fill(false); }
-    catch { return Array(SLOT_COUNT).fill(false); }
+  // セクションに付ける名前の一覧。どの果物・どのセクションでも共通
+  const NAME_LIST_KEY = 'timeCalcSectionNames';
+  let nameList = (() => {
+    try { return cleanNames(JSON.parse(localStorage.getItem(NAME_LIST_KEY))); }
+    catch { return []; }
   })();
+  function persistNameList() {
+    try { localStorage.setItem(NAME_LIST_KEY, JSON.stringify(nameList)); } catch {}
+  }
+  function cleanNames(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(n => n && typeof n.id === 'string' && typeof n.name === 'string').map(n => ({
+      id: n.id,
+      name: n.name.slice(0, 8),
+      aging: Math.min(9999, Math.max(0, parseInt(n.aging) || 0)),
+      iro: !!n.iro,
+      zen: !!n.zen,
+      bags: [1, 2, 3].includes(n.bags) ? n.bags : 1
+    }));
+  }
+  function findName(id) { return id ? nameList.find(n => n.id === id) || null : null; }
+  function kindClass(n) { return n.zen ? 'kind-zen' : n.iro ? 'kind-iro' : 'kind-cream'; }
+  function nameSummary(n) {
+    return [
+      `${n.bags}袋`,
+      n.aging ? `熟成${n.aging}分` : '熟成なし',
+      n.iro ? '色粉' : '',
+      n.zen ? '全粒粉' : ''
+    ].filter(Boolean).join('・');
+  }
   function persistSlots() {
     try { localStorage.setItem(SLOT_KEY, JSON.stringify(slots)); } catch {}
   }
   function persistSlotNames() {
     try { localStorage.setItem(SLOT_NAME_KEY, JSON.stringify(slotNames)); } catch {}
   }
-  function persistSlotAging() {
-    try { localStorage.setItem(SLOT_AGING_KEY, JSON.stringify(slotAging)); } catch {}
-  }
 
   function init() {
     const cont = document.getElementById('sectionsContainer');
     for (let i = 0; i < SECTION_COUNT; i++) cont.appendChild(buildCard(i));
     // 起動時にスロット0のデータを復元(あれば)
-    agingEnabled = slotAging[activeSlotIndex] || false;
-    renderAgingToggle();
     if (slots[activeSlotIndex]) {
       applyState(slots[activeSlotIndex]);
     } else {
@@ -978,6 +1040,10 @@
     card.className = `section-card cmp-sec${i % 6}`; // 比較画面と同じ色
     card.id = `card-${i}`;
     card.innerHTML = `
+      <div class="name-bar">
+        <button class="name-btn" id="name-${i}" onclick="openNameSheet(${i})"></button>
+        <span class="name-info" id="name-info-${i}"></span>
+      </div>
       <div class="section-top">
         <div class="sec-num">${secLabel(i)}<span class="sec-num-idx">${i+1}</span></div>
         <div class="time-cell">
@@ -1038,6 +1104,7 @@
 
     let totalSecs = 0;
     let totalRep = 0;
+    let totalBags = 0;
     let lastEndSec = null;
 
     for (let i = 0; i < SECTION_COUNT; i++) {
@@ -1046,6 +1113,11 @@
       const endEl     = document.getElementById(`end-${i}`);
       const durEl     = document.getElementById(`dur-${i}`);
       const tlRow     = document.getElementById(`tl-${i}`);
+
+      const named = findName(data[i].nameId);
+      const bags = named ? named.bags : 1;
+      const agingMin = named ? named.aging : 0;
+      renderSectionName(i, named);
 
       const minVal = parseFloat(data[i].min);
       const secVal = parseFloat(data[i].sec);
@@ -1078,14 +1150,14 @@
           item.className = 'tl-item' + (isLast ? ' is-end' : '');
 
           const cumRep = totalRep + r;
-          const bagDisp = bagCount > 1
-            ? `<span class="tl-bag-num">${r * bagCount}袋</span>`
+          const cumBags = totalBags + r * bags;
+          const bagDisp = bags > 1
+            ? `<span class="tl-bag-num">${r * bags}袋</span>`
             : '';
-          const cumDisp = isLast && bagCount > 1
-            ? `<span class="tl-bag-num" style="margin-left:auto;padding-left:10px;">累計${cumRep * bagCount}袋</span>`
+          const cumDisp = isLast && cumBags !== cumRep
+            ? `<span class="tl-bag-num" style="margin-left:auto;padding-left:10px;">累計${cumBags}袋</span>`
             : '';
           const rowAdjVal = data[i].rowAdj[r] || 0;
-          const agingMin = agingEnabled ? (parseInt(document.getElementById('agingMin').value) || 0) : 0;
           const agingDisp = agingMin > 0
             ? `<span style="font-size:12px;font-weight:700;color:#c05800;background:#ffe5b0;border-radius:5px;padding:2px 6px;white-space:nowrap;">熟${fmtSec(t + agingMin * 60)}</span>`
             : '';
@@ -1105,12 +1177,13 @@
         }
 
         const multEl = document.getElementById(`cnt-mult-${i}`);
-        if (multEl) multEl.textContent = bagCount > 1 ? `→${cntVal * bagCount}袋` : '';
+        if (multEl) multEl.textContent = bags > 1 ? `→${cntVal * bags}袋` : '';
 
         lastEndSec = cur + totalDur + cumRowAdj;
         cur += totalDur + cumRowAdj;
         totalSecs += totalDur + cumRowAdj;
         totalRep += cntVal;
+        totalBags += cntVal * bags;
       } else {
         endEl.textContent = '--:--:--';
         endEl.classList.add('empty');
@@ -1142,53 +1215,12 @@
     }
     const repEl = document.getElementById('totalRepVal');
     if (totalRep > 0) {
-      repEl.textContent = bagCount > 1 ? `${totalRep}→${totalRep * bagCount}袋` : `${totalRep}`;
+      repEl.textContent = totalBags !== totalRep ? `${totalRep}→${totalBags}袋` : `${totalRep}`;
     } else {
       repEl.textContent = '―';
     }
   }
 
-  // ── 熟成時間 保存(ON/OFF ────────────────────────
-  const AGING_SAVED_KEY = 'timeCalcAgingSaved';
-  let agingEnabled = false;
-
-  function agingInput() {
-    const v = parseInt(document.getElementById('agingMin').value) || 0;
-    try { localStorage.setItem(AGING_SAVED_KEY, v); } catch {}
-    recalc();
-  }
-
-  function agingOff() {
-    agingEnabled = !agingEnabled;
-    slotAging[activeSlotIndex] = agingEnabled;
-    persistSlotAging();
-    renderAgingToggle();
-    recalc();
-  }
-
-  function renderAgingToggle() {
-    const btn = document.getElementById('agingToggleBtn');
-    if (!btn) return;
-    if (agingEnabled) {
-      btn.textContent = 'ON';
-      btn.style.background = 'rgba(80,200,120,0.35)';
-      btn.style.borderColor = 'rgba(100,220,140,0.7)';
-      btn.style.color = '#afffcb';
-    } else {
-      btn.textContent = 'OFF';
-      btn.style.background = 'rgba(255,80,80,0.35)';
-      btn.style.borderColor = 'rgba(255,120,120,0.7)';
-      btn.style.color = '#ffaaaa';
-    }
-  }
-
-  // 起動時に保存値を復元
-  (() => {
-    const saved = localStorage.getItem(AGING_SAVED_KEY);
-    if (saved !== null) document.getElementById('agingMin').value = saved;
-    renderAgingToggle();
-  })();
-  // ─────────────────────────────────────────────
 
   // 秒数 → HH:MM:SS
   function fmtSec(totalSec) {
@@ -1227,11 +1259,11 @@
     }
     document.getElementById('startH').value = '07';
     document.getElementById('startM').value = '00';
-    setBag(1);
     recalc();
   }
 
   function resetAll() {
+    takeBackup('リセット前');
     clearAll();
     if (activeSlotIndex !== null) {
       slots[activeSlotIndex] = null;
@@ -1250,14 +1282,10 @@
   }
   function confirmReset() {
     closeResetToast();
+    takeBackup('全削除の前');
     slots = Array(SLOT_COUNT).fill(null);
-    slotAging = Array(SLOT_COUNT).fill(false);
     persistSlots();
-    persistSlotAging();
     clearAll();
-    document.getElementById('agingMin').value = '0';
-    agingEnabled = false;
-    renderAgingToggle();
     recalc();
     renderSlotBar();
   }
@@ -1370,7 +1398,7 @@
 
   // init後に全input登録
   function initNumpad() {
-    ['startH','startM','agingMin'].forEach(id => attachNumpad(document.getElementById(id)));
+    ['startH','startM'].forEach(id => attachNumpad(document.getElementById(id)));
     for (let i = 0; i < SECTION_COUNT; i++) {
       ['min','sec','cnt'].forEach(f => {
         const el = document.getElementById(`${f}-${i}`);
@@ -1386,7 +1414,6 @@
     return {
       startH: document.getElementById('startH').value,
       startM: document.getElementById('startM').value,
-      bagCount: bagCount,
       data: data.map(d => ({ ...d }))
     };
   }
@@ -1400,7 +1427,6 @@
   function applyState(state) {
     document.getElementById('startH').value = String(savedStartH(state)).padStart(2, '0');
     document.getElementById('startM').value = String(parseInt(state.startM) || 0).padStart(2, '0');
-    setBag(state.bagCount || 1);
     for (let i = 0; i < SECTION_COUNT; i++) {
       const d = state.data[i] || { min: '', sec: '', cnt: '', adjM: 0, rowAdj: {} };
       data[i] = { ...d, rowAdj: { ...(d.rowAdj || {}) } };
@@ -1413,8 +1439,6 @@
 
   function slotTap(idx) {
     activeSlotIndex = idx;
-    agingEnabled = slotAging[idx] || false;
-    renderAgingToggle();
     if (slots[idx]) {
       applyState(slots[idx]);
     } else {
@@ -1439,7 +1463,8 @@
       const name = slotNames[idx] || '';
       btn.className = 'slot-btn' + (slots[idx] ? ' has-data' : '') + (name ? ' has-name' : '') + (activeSlotIndex === idx ? ' active-slot' : '');
       const statusText = name ? name : (slots[idx] ? '保存済' : '空');
-      btn.innerHTML = `<span class="slot-icon">${fruit}</span><span class="slot-status">${statusText}</span>`;
+      btn.innerHTML = `<span class="slot-icon">${fruit}</span><span class="slot-status"></span>`;
+      btn.querySelector('.slot-status').textContent = statusText;
       // タップ:スロット切替
       btn.addEventListener('click', () => slotTap(idx));
       // 長押し:名前編集
@@ -1514,6 +1539,284 @@ function scrollSlots(dir) {
   adjustPadding();
   window.addEventListener('resize', adjustPadding);
 
+  // ── セクションの名前(選ぶ・作る・管理) ──
+  let nsSection = null;   // 名前を付けるセクション番号。null は管理だけ
+  let nsBags = 0;         // 絞り込み: 0=すべて
+  let nsKind = 'all';     // 絞り込み: all / iro / zen / none
+
+  function renderSectionName(i, n) {
+    const card = document.getElementById(`card-${i}`);
+    card.classList.remove('named', 'kind-cream', 'kind-iro', 'kind-zen');
+    const btn = document.getElementById(`name-${i}`);
+    btn.textContent = n ? n.name : '＋ 名前';
+    btn.classList.toggle('set', !!n);
+    document.getElementById(`name-info-${i}`).textContent = n ? nameSummary(n) : '';
+    if (n) card.classList.add('named', kindClass(n));
+  }
+
+  function openNameSheet(i) {
+    closeNumpad();
+    nsSection = i;
+    renderNameSheet();
+    document.getElementById('nameSheet').classList.add('open');
+    history.pushState({ names: true }, '');
+  }
+  function closeNameSheet() { history.back(); }
+
+  function nsButton(text, cls, onClick) {
+    const b = cmpEl('button', 'ns-btn' + (cls ? ' ' + cls : ''), text);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function nsFilterLine(label, options, current, onPick) {
+    const line = cmpEl('div', 'ns-line');
+    line.appendChild(cmpEl('span', 'ns-label', label));
+    options.forEach(([value, text]) =>
+      line.appendChild(nsButton(text, value === current ? 'active' : '', () => { onPick(value); renderNameSheet(); })));
+    return line;
+  }
+
+  function renderNameSheet() {
+    const body = document.getElementById('nsBody');
+    body.textContent = '';
+    document.getElementById('nsTitle').textContent =
+      nsSection === null ? '名前の管理' : `セクション ${secLabel(nsSection)} の名前を選ぶ`;
+    const currentId = nsSection === null ? null : data[nsSection].nameId;
+
+    const top = cmpEl('div', 'ns-line');
+    top.appendChild(nsButton('＋ 新しい名前を作る', 'main', () => renderNameForm(null)));
+    if (findName(currentId)) top.appendChild(nsButton('このセクションの名前を外す', '', () => assignName(null)));
+    body.appendChild(top);
+
+    body.appendChild(nsFilterLine('袋', [[0, 'すべて'], [1, '1袋'], [2, '2袋'], [3, '3袋']], nsBags, v => nsBags = v));
+    body.appendChild(nsFilterLine('種類', [['all', 'すべて'], ['iro', '色粉'], ['zen', '全粒粉'], ['none', '指定なし']], nsKind, v => nsKind = v));
+
+    const list = nameList
+      .filter(n => !nsBags || n.bags === nsBags)
+      .filter(n => nsKind === 'all' || (nsKind === 'iro' && n.iro) || (nsKind === 'zen' && n.zen) || (nsKind === 'none' && !n.iro && !n.zen))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    if (!list.length) {
+      body.appendChild(cmpEl('div', 'cmp-empty', nameList.length ? 'この条件の名前はありません。' : 'まだ名前がありません。「新しい名前を作る」から作ってください。'));
+    }
+    list.forEach(n => {
+      const row = cmpEl('div', 'ns-item');
+      const pick = cmpEl('button', `ns-pick ${kindClass(n)}` + (n.id === currentId ? ' current' : ''));
+      pick.type = 'button';
+      pick.appendChild(cmpEl('span', 'ns-name', n.name));
+      pick.appendChild(cmpEl('span', 'name-info', nameSummary(n)));
+      pick.addEventListener('click', () => nsSection === null ? renderNameForm(n) : assignName(n.id));
+      row.appendChild(pick);
+      row.appendChild(nsButton('直す', '', () => renderNameForm(n)));
+      row.appendChild(nsButton('消す', 'danger', () => deleteName(n)));
+      body.appendChild(row);
+    });
+
+    if (nsSection === null) renderBackupArea(body);
+  }
+
+  function renderNameForm(n) {
+    const body = document.getElementById('nsBody');
+    body.textContent = '';
+    const form = cmpEl('div', 'ns-form');
+    const field = (label, ...els) => {
+      const line = cmpEl('div', 'ns-line');
+      line.appendChild(cmpEl('span', 'ns-label', label));
+      els.forEach(el => line.appendChild(el));
+      form.appendChild(line);
+    };
+    const nameIn = cmpEl('input');
+    nameIn.type = 'text';
+    nameIn.maxLength = 8;
+    nameIn.placeholder = '8文字まで';
+    nameIn.value = n ? n.name : '';
+    field('名前', nameIn);
+
+    const agingIn = cmpEl('input');
+    agingIn.type = 'text';
+    agingIn.inputMode = 'numeric';
+    agingIn.maxLength = 4;
+    agingIn.size = 5;
+    agingIn.placeholder = '0';
+    agingIn.value = n && n.aging ? n.aging : '';
+    field('熟成', agingIn, cmpEl('span', 'ns-label', '分'));
+
+    const check = (text, on) => {
+      const label = cmpEl('label', 'ns-check');
+      const box = cmpEl('input');
+      box.type = 'checkbox';
+      box.checked = on;
+      label.appendChild(box);
+      label.appendChild(document.createTextNode(text));
+      return { label, box };
+    };
+    const iro = check('色粉', !!(n && n.iro));
+    const zen = check('全粒粉', !!(n && n.zen));
+    field('種類', iro.label, zen.label);
+
+    let bags = n ? n.bags : (nsBags || 1);
+    const bagBtns = [1, 2, 3].map(v => nsButton(`${v}袋`, v === bags ? 'active' : '', () => {
+      bags = v;
+      bagBtns.forEach((b, k) => b.classList.toggle('active', k + 1 === v));
+    }));
+    field('袋', ...bagBtns);
+
+    field('', nsButton('決定', 'main', () => {
+      const name = nameIn.value.trim();
+      if (!name) { alert('名前を入れてください。'); return; }
+      // 全角の数字も受け付ける
+      const agingText = agingIn.value.trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+      if (!/^\d*$/.test(agingText)) { alert('熟成時間は数字(分)で入れてください。'); return; }
+      if (nameList.some(o => o !== n && o.name === name && o.bags === bags)) {
+        alert(`「${name}」の${bags}袋は、もう一覧にあります。`);
+        return;
+      }
+      const item = {
+        id: n ? n.id : `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        name, aging: parseInt(agingText) || 0, iro: iro.box.checked, zen: zen.box.checked, bags
+      };
+      if (n) nameList = nameList.map(o => o.id === n.id ? item : o);
+      else nameList.push(item);
+      persistNameList();
+      // 欄から開いて新しく作ったときは、そのまま欄に付ける
+      if (!n && nsSection !== null) { assignName(item.id); return; }
+      recalc();
+      renderNameSheet();
+    }), nsButton('やめる', '', renderNameSheet));
+    body.appendChild(form);
+  }
+
+  function assignName(id) {
+    if (nsSection === null) return;
+    if (id) data[nsSection].nameId = id;
+    else delete data[nsSection].nameId;
+    recalc();
+    autoSave();
+    closeNameSheet();
+  }
+
+  function deleteName(n) {
+    if (!confirm(`「${n.name}」を一覧から消しますか?\nこの名前を付けた欄は、名前なしに戻ります。`)) return;
+    takeBackup('名前を消す前');
+    nameList = nameList.filter(o => o.id !== n.id);
+    persistNameList();
+    const strip = d => { if (d && d.nameId === n.id) delete d.nameId; };
+    slots.forEach(s => s && s.data && s.data.forEach(strip));
+    data.forEach(strip);
+    persistSlots();
+    recalc();
+    renderNameSheet();
+  }
+
+  // ── 控え(バックアップ) ──
+  const BACKUP_KEY = 'timeCalcBackups';
+  const BACKUP_MAX = 10;
+
+  function readBackups() {
+    try {
+      const list = JSON.parse(localStorage.getItem(BACKUP_KEY));
+      return Array.isArray(list) ? list : [];
+    } catch { return []; }
+  }
+  function backupContent() { return { names: nameList, slots, slotNames }; }
+
+  function takeBackup(reason) {
+    if (!nameList.length && !slots.some(Boolean) && !slotNames.some(Boolean)) return;
+    const list = readBackups();
+    const content = JSON.stringify(backupContent());
+    if (list.length && JSON.stringify(list[0].content) === content) return;
+    list.unshift({ at: Date.now(), reason, content: JSON.parse(content) });
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify(list.slice(0, BACKUP_MAX))); } catch {}
+  }
+
+  // 読み込んだ中身は、決まった形だけを取り出して使う
+  function cleanContent(c) {
+    if (!c || !Array.isArray(c.names) || !Array.isArray(c.slots) || !Array.isArray(c.slotNames)) return null;
+    const text = v => (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, 6) : '';
+    const cleanRow = d => {
+      d = d || {};
+      const rowAdj = {};
+      Object.entries(d.rowAdj || {}).forEach(([k, v]) => { if (parseInt(v)) rowAdj[parseInt(k)] = parseInt(v); });
+      const row = { min: text(d.min), sec: text(d.sec), cnt: text(d.cnt), adjM: 0, rowAdj };
+      if (typeof d.nameId === 'string') row.nameId = d.nameId;
+      return row;
+    };
+    return {
+      names: cleanNames(c.names),
+      slots: Array.from({ length: SLOT_COUNT }, (_, i) => {
+        const s = c.slots[i];
+        if (!s || !Array.isArray(s.data)) return null;
+        return { startH: text(s.startH), startM: text(s.startM), data: s.data.slice(0, SECTION_COUNT).map(cleanRow) };
+      }),
+      slotNames: Array.from({ length: SLOT_COUNT }, (_, i) => String(c.slotNames[i] || '').slice(0, 8))
+    };
+  }
+
+  function restoreContent(raw, what) {
+    const c = cleanContent(raw);
+    if (!c) { alert('この控えは読み込めませんでした。'); return; }
+    if (!confirm(`${what}に戻しますか?\n今の名前の一覧と入力データは置きかわります(今の状態も控えに残します)。`)) return;
+    takeBackup('戻す前');
+    nameList = c.names;
+    slots = c.slots;
+    slotNames = c.slotNames;
+    persistNameList();
+    persistSlots();
+    persistSlotNames();
+    slotTap(activeSlotIndex === null ? 0 : activeSlotIndex);
+    renderNameSheet();
+    alert('戻しました。');
+  }
+
+  function exportBackupFile() {
+    const blob = new Blob([JSON.stringify({ app: 'Time_Calc', version: 1, content: backupContent() })], { type: 'application/json' });
+    const a = document.createElement('a');
+    const d = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = `時間アプリ控え_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function importBackupFile(input) {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    file.text().then(t => {
+      let parsed = null;
+      try { parsed = JSON.parse(t); } catch {}
+      restoreContent(parsed && parsed.app === 'Time_Calc' ? parsed.content : null, 'ファイルの控え');
+    });
+  }
+
+  function renderBackupArea(body) {
+    body.appendChild(cmpEl('div', 'ns-title', 'ファイルの控え'));
+    body.appendChild(cmpEl('div', 'ns-note', 'ブラウザのデータを消したり、端末が壊れたりしても戻せるのは、この「ファイル」だけです。ときどき保存してください。'));
+    const line = cmpEl('div', 'ns-line');
+    line.appendChild(nsButton('控えをファイルに保存', '', exportBackupFile));
+    line.appendChild(nsButton('ファイルから戻す', '', () => document.getElementById('backupFile').click()));
+    body.appendChild(line);
+
+    body.appendChild(cmpEl('div', 'ns-title', '自動の控え(このアプリの中・直近10回)'));
+    body.appendChild(cmpEl('div', 'ns-note', 'その日最初に開いたときと、消す操作の直前に残します。うっかり消したときに使います。'));
+    const list = readBackups();
+    if (!list.length) body.appendChild(cmpEl('div', 'ns-note', 'まだありません。'));
+    list.forEach(b => {
+      const when = new Date(b.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const count = b.content && b.content.names ? b.content.names.length : 0;
+      const row = cmpEl('div', 'ns-line');
+      row.appendChild(nsButton('戻す', '', () => restoreContent(b.content, `${when}の控え`)));
+      row.appendChild(cmpEl('span', 'ns-note', `${when} ${b.reason}(名前${count}件)`));
+      body.appendChild(row);
+    });
+  }
+
+  // その日最初に開いたときの控え
+  if (!readBackups().some(b => b.reason === '起動時' && new Date(b.at).toDateString() === new Date().toDateString())) {
+    takeBackup('起動時');
+  }
+
   // ── 比較画面 ──
   // 保存データを読むだけ。ここからは保存も入力もしない
   const CMP_VIEW_KEY = 'timeCalcCompareView';
@@ -1533,11 +1836,10 @@ function scrollSlots(dir) {
     // 表示中の果物は画面の値そのまま。それ以外は切り替えたとき(applyState)と同じ扱い
     const h0 = idx === activeSlotIndex ? (parseInt(state.startH) || 0) : savedStartH(state);
     const m0 = parseInt(state.startM) || 0;
-    const bags = state.bagCount || 1;
-    const agingMin = slotAging[idx] ? (parseInt(document.getElementById('agingMin').value) || 0) : 0;
     const start = h0 * 3600 + m0 * 60;
     let cur = start;
     let totalRep = 0;
+    let totalBags = 0;
     const items = [];
 
     for (let i = 0; i < SECTION_COUNT; i++) {
@@ -1551,6 +1853,9 @@ function scrollSlots(dir) {
       if (!(hasMin || hasSec) || isNaN(cntVal)) continue;
 
       const perRep = (hasMin ? minVal * 60 : 0) + (hasSec ? secVal : 0);
+      const named = findName(d.nameId);
+      const bags = named ? named.bags : 1;
+      const agingMin = named ? named.aging : 0;
       let cumRowAdj = 0;
       for (let r = 1; r <= cntVal; r++) {
         cumRowAdj += ((d.rowAdj || {})[r] || 0) * 60;
@@ -1562,11 +1867,13 @@ function scrollSlots(dir) {
           first: !items.length || items[items.length - 1].sec !== i,
           time,
           aging: agingMin > 0 ? time + agingMin * 60 : null,
-          bags: bags > 1 ? (totalRep + r) * bags : null
+          bags: totalBags + r * bags !== totalRep + r ? totalBags + r * bags : null,
+          named
         });
       }
       cur += perRep * cntVal + cumRowAdj;
       totalRep += cntVal;
+      totalBags += cntVal * bags;
     }
     return { idx, start, items };
   }
@@ -1581,7 +1888,8 @@ function scrollSlots(dir) {
   function cmpCell(list, withNo) {
     const td = cmpEl('td');
     list.forEach(it => {
-      const box = cmpEl('div', `cmp-item cmp-sec${it.sec % 6}` + (it.first ? ' first' : ''));
+      const box = cmpEl('div', `cmp-item cmp-sec${it.sec % 6}` + (it.first ? ' first' : '') + (it.named ? ` named ${kindClass(it.named)}` : ''));
+      if (it.named) box.appendChild(cmpEl('div', 'cmp-name-tag', it.named.name));
       box.appendChild(cmpEl('div', 'cmp-time', fmtSec(it.time)));
       const info = cmpEl('div', 'cmp-info', withNo ? `${it.no}回転 ` : '');
       info.appendChild(cmpEl('span', 'cmp-badge', secLabel(it.sec)));
@@ -1706,6 +2014,7 @@ function scrollSlots(dir) {
   }
   window.addEventListener('popstate', () => {
     document.getElementById('compareView').classList.remove('open');
+    document.getElementById('nameSheet').classList.remove('open');
   });
 
   // オフライン利用のためService Workerを登録
