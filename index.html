@@ -1391,8 +1391,14 @@
     };
   }
 
+  // 保存してある開始の時。未入力なら7時、「0」はそのまま0時
+  function savedStartH(state) {
+    const h = parseInt(state.startH);
+    return Number.isNaN(h) ? 7 : h;
+  }
+
   function applyState(state) {
-    document.getElementById('startH').value = String(parseInt(state.startH) || 7).padStart(2, '0');
+    document.getElementById('startH').value = String(savedStartH(state)).padStart(2, '0');
     document.getElementById('startM').value = String(parseInt(state.startM) || 0).padStart(2, '0');
     setBag(state.bagCount || 1);
     for (let i = 0; i < SECTION_COUNT; i++) {
@@ -1525,7 +1531,7 @@ function scrollSlots(dir) {
     const state = slots[idx];
     if (!state || !state.data) return null;
     // 表示中の果物は画面の値そのまま。それ以外は切り替えたとき(applyState)と同じ扱い
-    const h0 = parseInt(state.startH) || (idx === activeSlotIndex ? 0 : 7);
+    const h0 = idx === activeSlotIndex ? (parseInt(state.startH) || 0) : savedStartH(state);
     const m0 = parseInt(state.startM) || 0;
     const bags = state.bagCount || 1;
     const agingMin = slotAging[idx] ? (parseInt(document.getElementById('agingMin').value) || 0) : 0;
