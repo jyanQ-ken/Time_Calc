@@ -793,13 +793,14 @@
       background: white; color: #1a56db; border: 1.5px solid #c5d0ea; border-radius: 7px;
       padding: 5px 12px; font-size: 15px; font-weight: 700; cursor: pointer; touch-action: manipulation;
     }
-    .name-btn.set { color: #222; border-color: rgba(0,0,0,0.3); font-size: 18px; }
+    .name-btn.set { color: #222; border-color: rgba(0,0,0,0.3); font-size: 28px; padding: 4px 18px; }
     .name-info { font-size: 13px; font-weight: 700; color: #333; background: rgba(255,255,255,0.85); border-radius: 5px; padding: 1px 7px; }
     .name-info:empty { display: none; }
 
-    /* 名前を付けた欄はアルファベットを出さず、番号だけ */
-    .section-card.named .sec-letter { display: none; }
-    .section-card.named .sec-num-idx { font-size: 18px; opacity: 1; }
+    /* 名前を付けた欄は名前が主役。アルファベットと番号は小さく添える */
+    .section-card.named .sec-letter { font-size: 13px; }
+    .section-card.named .sec-num-idx { font-size: 10px; }
+    .cmp-item.named .cmp-badge { font-size: 11px; }
 
     /* ── 名前の画面(選ぶ・作る・管理) ── */
     #nameSheet { display: none; position: fixed; inset: 0; z-index: 300; background: #eef1f7; flex-direction: column; }
@@ -830,7 +831,7 @@
     .ns-form input[type=checkbox] { width: 22px; height: 22px; }
 
     .cmp-item.named { background: var(--grain, none), var(--kind); }
-    .cmp-name-tag { display: inline-block; font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0 5px; }
+    .cmp-name-tag { display: inline-block; font-size: 18px; font-weight: 700; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0 5px; }
     .cmp-item.named .cmp-info { background: rgba(255,255,255,0.75); border-radius: 4px; }
     .cmp-item.named .cmp-time { background: rgba(255,255,255,0.75); border-radius: 4px; }
   </style>
@@ -1168,7 +1169,7 @@
           item.innerHTML = `
             <div class="tl-cum">${cumRep}</div>
             <div class="tl-bubble">
-              <div class="tl-rep">${named ? "" : secLabel(i) + "−"}${r}回目</div>
+              <div class="tl-rep">${secLabel(i)}−${r}回目</div>
               <div class="tl-time">${fmtSec(t)}</div>
               ${agingDisp}
               <input type="number" class="row-adj-input" id="row-adj-${i}-${r}" value="${rowAdjVal}" oninput="rowAdjChange(${i},${r})">
@@ -1897,7 +1898,7 @@ function scrollSlots(dir) {
       if (it.named) box.appendChild(cmpEl('div', 'cmp-name-tag', it.named.name));
       box.appendChild(cmpEl('div', 'cmp-time', fmtSec(it.time)));
       const info = cmpEl('div', 'cmp-info', withNo ? `${it.no}回転 ` : '');
-      if (!it.named) info.appendChild(cmpEl('span', 'cmp-badge', secLabel(it.sec)));
+      info.appendChild(cmpEl('span', 'cmp-badge', secLabel(it.sec)));
       info.appendChild(document.createTextNode(`${it.rep}回目`));
       box.appendChild(info);
       if (it.bags !== null) box.appendChild(cmpEl('div', 'cmp-sub', `累計${it.bags}袋`));
