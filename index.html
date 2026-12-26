@@ -797,6 +797,10 @@
     .name-info { font-size: 13px; font-weight: 700; color: #333; background: rgba(255,255,255,0.85); border-radius: 5px; padding: 1px 7px; }
     .name-info:empty { display: none; }
 
+    /* 名前を付けた欄はアルファベットを出さず、番号だけ */
+    .section-card.named .sec-letter { display: none; }
+    .section-card.named .sec-num-idx { font-size: 18px; opacity: 1; }
+
     /* ── 名前の画面(選ぶ・作る・管理) ── */
     #nameSheet { display: none; position: fixed; inset: 0; z-index: 300; background: #eef1f7; flex-direction: column; }
     #nameSheet.open { display: flex; }
@@ -1045,7 +1049,7 @@
         <span class="name-info" id="name-info-${i}"></span>
       </div>
       <div class="section-top">
-        <div class="sec-num">${secLabel(i)}<span class="sec-num-idx">${i+1}</span></div>
+        <div class="sec-num"><span class="sec-letter">${secLabel(i)}</span><span class="sec-num-idx">${i+1}</span></div>
         <div class="time-cell">
           <div class="time-cell-label">開始</div>
           <div class="time-cell-val empty" id="start-${i}">--:--:--</div>
@@ -1164,7 +1168,7 @@
           item.innerHTML = `
             <div class="tl-cum">${cumRep}</div>
             <div class="tl-bubble">
-              <div class="tl-rep">${secLabel(i)}−${r}回目</div>
+              <div class="tl-rep">${named ? "" : secLabel(i) + "−"}${r}回目</div>
               <div class="tl-time">${fmtSec(t)}</div>
               ${agingDisp}
               <input type="number" class="row-adj-input" id="row-adj-${i}-${r}" value="${rowAdjVal}" oninput="rowAdjChange(${i},${r})">
@@ -1306,7 +1310,8 @@
     if (!m) return '';
     const sec = secLabel(parseInt(m[2]));
     const names = { min:'分', sec:'秒', cnt:'回数', adjM:'調整(分)', adjS:'調整(秒)' };
-    return `セクション ${sec}  ${names[m[1]] || m[1]}`;
+    const named = findName(data[parseInt(m[2])].nameId);
+    return `${named ? named.name : `セクション ${sec}`}  ${names[m[1]] || m[1]}`;
   }
 
   function openNumpad(el) {
@@ -1582,7 +1587,7 @@ function scrollSlots(dir) {
     const body = document.getElementById('nsBody');
     body.textContent = '';
     document.getElementById('nsTitle').textContent =
-      nsSection === null ? '名前の管理' : `セクション ${secLabel(nsSection)} の名前を選ぶ`;
+      nsSection === null ? "名前の管理" : findName(data[nsSection].nameId) ? `「${findName(data[nsSection].nameId).name}」の名前を変える` : `セクション ${secLabel(nsSection)} の名前を選ぶ`;
     const currentId = nsSection === null ? null : data[nsSection].nameId;
 
     const top = cmpEl('div', 'ns-line');
@@ -1892,7 +1897,7 @@ function scrollSlots(dir) {
       if (it.named) box.appendChild(cmpEl('div', 'cmp-name-tag', it.named.name));
       box.appendChild(cmpEl('div', 'cmp-time', fmtSec(it.time)));
       const info = cmpEl('div', 'cmp-info', withNo ? `${it.no}回転 ` : '');
-      info.appendChild(cmpEl('span', 'cmp-badge', secLabel(it.sec)));
+      if (!it.named) info.appendChild(cmpEl('span', 'cmp-badge', secLabel(it.sec)));
       info.appendChild(document.createTextNode(`${it.rep}回目`));
       box.appendChild(info);
       if (it.bags !== null) box.appendChild(cmpEl('div', 'cmp-sub', `累計${it.bags}袋`));
