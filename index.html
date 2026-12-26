@@ -774,7 +774,7 @@
 
     /* ── 名前の種類の色(欄全体)。色粉と全粒粉の両方は全粒粉を優先 ── */
     .kind-cream { --kind: #fbf1d8; }
-    .kind-iro   { --kind: #ffe34d; }
+    .kind-iro   { --kind: #fffbe3; }
     .kind-zen   {
       --kind: #b9895a;
       --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24  0 0 0 0 0.13  0 0 0 0 0.04  3.2 0 0 0 -1.2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -788,6 +788,7 @@
     .section-card.kind-zen .input-area { background: rgba(255,255,255,0.72); }
     .section-card.named .timeline-row { background: transparent; border-top-color: rgba(0,0,0,0.12); }
 
+    .section-card.kind-iro .name-bar { background: #fbe98a; }
     .name-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid rgba(0,0,0,0.08); }
     .name-btn {
       background: white; color: #1a56db; border: 1.5px solid #c5d0ea; border-radius: 7px;
@@ -831,6 +832,8 @@
     .ns-form input[type=checkbox] { width: 22px; height: 22px; }
 
     .cmp-item.named { background: var(--grain, none), var(--kind); }
+    .ns-pick.kind-iro { background: #fbe98a; }
+    .cmp-item.kind-iro .cmp-name-tag { display: block; background: #fbe98a; }
     .cmp-name-tag { display: inline-block; font-size: 18px; font-weight: 700; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0 5px; }
     .cmp-item.named .cmp-info { background: rgba(255,255,255,0.75); border-radius: 4px; }
     .cmp-item.named .cmp-time { background: rgba(255,255,255,0.75); border-radius: 4px; }
@@ -923,6 +926,12 @@
     <div class="cmp-group">
       <button id="cmpModeRep" onclick="setCompareMode('rep')">回転でそろえる</button>
       <button id="cmpModeTime" onclick="setCompareMode('time')">時間でそろえる</button>
+    </div>
+    <div class="cmp-group">
+      <span>熟成</span>
+      <button id="cmpAging-both" onclick="setCompareAging('both')">両方</button>
+      <button id="cmpAging-only" onclick="setCompareAging('only')">熟成だけ</button>
+      <button id="cmpAging-none" onclick="setCompareAging('none')">熟成なし</button>
     </div>
     <div class="cmp-group" id="cmpBandGroup">
       <span>幅</span>
@@ -1829,10 +1838,12 @@ function scrollSlots(dir) {
   const CMP_MAX_EMPTY_ROWS = 6; // これより長い空き時間は1行にまとめる
   let cmpMode = 'rep';
   let cmpBand = 10;
+  let cmpAging = 'both'; // both=両方 / only=熟成だけ / none=熟成なし
   try {
     const v = JSON.parse(localStorage.getItem(CMP_VIEW_KEY));
     if (v && (v.mode === 'rep' || v.mode === 'time')) cmpMode = v.mode;
     if (v && [5, 10, 15].includes(v.band)) cmpBand = v.band;
+    if (v && ['both', 'only', 'none'].includes(v.aging)) cmpAging = v.aging;
   } catch {}
 
   // 1つの果物の全回を計算する(recalcと同じ計算式)
@@ -1891,18 +1902,24 @@ function scrollSlots(dir) {
     return el;
   }
 
+  // 表に大きく出す時刻。「熟成だけ」では熟成がある回は熟成後の時刻
+  function cmpShownTime(it) {
+    return cmpAging === 'only' && it.aging !== null ? it.aging : it.time;
+  }
+
   function cmpCell(list, withNo) {
     const td = cmpEl('td');
     list.forEach(it => {
       const box = cmpEl('div', `cmp-item cmp-sec${it.sec % 6}` + (it.first ? ' first' : '') + (it.named ? ` named ${kindClass(it.named)}` : ''));
       if (it.named) box.appendChild(cmpEl('div', 'cmp-name-tag', it.named.name));
-      box.appendChild(cmpEl('div', 'cmp-time', fmtSec(it.time)));
+      const aged = cmpAging === 'only' && it.aging !== null;
+      box.appendChild(cmpEl('div', 'cmp-time', (aged ? '熟' : '') + fmtSec(cmpShownTime(it))));
       const info = cmpEl('div', 'cmp-info', withNo ? `${it.no}回転 ` : '');
       info.appendChild(cmpEl('span', 'cmp-badge', secLabel(it.sec)));
       info.appendChild(document.createTextNode(`${it.rep}回目`));
       box.appendChild(info);
       if (it.bags !== null) box.appendChild(cmpEl('div', 'cmp-sub', `累計${it.bags}袋`));
-      if (it.aging !== null) box.appendChild(cmpEl('div', 'cmp-aging', `熟${fmtSec(it.aging)}`));
+      if (cmpAging === 'both' && it.aging !== null) box.appendChild(cmpEl('div', 'cmp-aging', `熟${fmtSec(it.aging)}`));
       td.appendChild(box);
     });
     return td;
@@ -1925,7 +1942,7 @@ function scrollSlots(dir) {
     const band = cmpBand * 60;
     const rows = new Map(); // 時間帯の番号 → 果物ごとの一覧
     cols.forEach((c, col) => c.items.forEach(it => {
-      const key = Math.floor(Math.round(it.time) / band);
+      const key = Math.floor(Math.round(cmpShownTime(it)) / band);
       if (!rows.has(key)) rows.set(key, cols.map(() => []));
       rows.get(key)[col].push(it);
     }));
@@ -1933,7 +1950,7 @@ function scrollSlots(dir) {
     const addRow = (key, lists) => {
       const tr = cmpEl('tr');
       tr.appendChild(cmpEl('th', '', fmtSec(key * band).slice(0, -3) + '〜'));
-      lists.forEach(list => tr.appendChild(cmpCell(list.sort((a, b) => a.time - b.time), true)));
+      lists.forEach(list => tr.appendChild(cmpCell(list.sort((a, b) => cmpShownTime(a) - cmpShownTime(b)), true)));
       tbody.appendChild(tr);
     };
 
@@ -1963,6 +1980,8 @@ function scrollSlots(dir) {
     document.getElementById('cmpBandGroup').style.display = cmpMode === 'time' ? '' : 'none';
     [5, 10, 15].forEach(n =>
       document.getElementById(`cmpBand${n}`).classList.toggle('active', cmpBand === n));
+    ['both', 'only', 'none'].forEach(v =>
+      document.getElementById(`cmpAging-${v}`).classList.toggle('active', cmpAging === v));
 
     const wrap = document.getElementById('cmpScroll');
     wrap.textContent = '';
@@ -1993,13 +2012,18 @@ function scrollSlots(dir) {
   }
 
   function saveCompareView() {
-    try { localStorage.setItem(CMP_VIEW_KEY, JSON.stringify({ mode: cmpMode, band: cmpBand })); } catch {}
+    try { localStorage.setItem(CMP_VIEW_KEY, JSON.stringify({ mode: cmpMode, band: cmpBand, aging: cmpAging })); } catch {}
   }
   function setCompareMode(mode) {
     cmpMode = mode;
     saveCompareView();
     renderCompare();
     document.getElementById('cmpScroll').scrollTop = 0;
+  }
+  function setCompareAging(v) {
+    cmpAging = v;
+    saveCompareView();
+    renderCompare();
   }
   function setCompareBand(n) {
     cmpBand = n;
