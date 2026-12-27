@@ -371,6 +371,7 @@
       inset: 0;
       z-index: 700;
       background: transparent;
+      pointer-events: none; /* 後ろの画面を指で動かせるようにする */
     }
     #numpadOverlay.open { display: block; }
 
@@ -456,8 +457,17 @@
     .nk.ok   { background: #1a56db; color: white; font-size: 20px; font-weight: 700; }
     .nk.ok:active { background: #1244b0; }
 
-    /* テンキー表示中はコンテンツ下部にパディング */
-    body.numpad-open { padding-bottom: 280px; }
+    /* テンキーは低めにして、入力中の欄が見える場所を広くする */
+    #numpad { padding: 8px 12px 12px; }
+    .numpad-header { margin-bottom: 6px; }
+    .numpad-display { font-size: 26px; }
+    .numpad-display .cursor { height: 26px; }
+    .numpad-grid { gap: 6px; }
+    .nk { padding: 9px 0; font-size: 23px; }
+    /* 横向き: テンキーを右下に寄せ、表は左側で見る */
+    @media (orientation: landscape) and (min-width: 700px) {
+      #numpad { left: auto; width: 290px; border-radius: 18px 0 0 0; }
+    }
 
     /* ── スロットエリア ── */
     .slot-section {
@@ -1329,8 +1339,36 @@
     return `${named ? named.name : `セクション ${sec}`}  ${names[m[1]] || m[1]}`;
   }
 
+  // テンキーの分だけ表の表示範囲を狭め、入力中の欄が隠れていたら見える位置へ動かす
+  function layoutNumpad() {
+    const pad = document.getElementById('numpad');
+    const area = document.getElementById('scrollContainer');
+    const side = pad.offsetWidth < window.innerWidth;
+    area.style.right = numpadTarget && side ? pad.offsetWidth + 'px' : '0px';
+    area.style.bottom = numpadTarget && !side ? pad.offsetHeight + 'px' : '0px';
+    if (!numpadTarget || !area.contains(numpadTarget)) return;
+    // 調整の入力欄は隠してあるので、代わりに「調整」ボタンを基準にする
+    const target = numpadTarget.classList.contains('row-adj-input') ? numpadTarget.nextElementSibling : numpadTarget;
+    const box = area.getBoundingClientRect();
+    const r = target.getBoundingClientRect();
+    if (r.top < box.top + 8 || r.bottom > box.bottom - 8) {
+      area.scrollTop += r.top - box.top - (box.height - r.height) / 2;
+    }
+  }
+  window.addEventListener('resize', () => { if (numpadTarget) layoutNumpad(); });
+
+  // テンキー以外の場所をタップしたら閉じる(指で動かす操作では閉じない)
+  document.addEventListener('click', e => {
+    if (numpadTarget && !e.target.closest('#numpad, .numpad-target, .row-adj-btn')) closeNumpad();
+  }, true);
+
   function openNumpad(el) {
-    if (numpadTarget) numpadTarget.classList.remove('active');
+    // 別の欄へ移るときは、前の欄を確定してから
+    if (numpadTarget && numpadTarget !== el) {
+      const id = el.id;
+      closeNumpad();
+      el = document.getElementById(id);
+    }
     numpadTarget = el;
     el.classList.add('active');
     numpadStr = el.value !== '' && el.value !== '0' ? String(parseInt(el.value)||0) : '0';
@@ -1341,6 +1379,7 @@
     document.body.classList.add('numpad-open');
     // フォーカスを外してデバイスキーボードを防ぐ
     el.blur();
+    layoutNumpad();
   }
 
   function closeNumpad() {
@@ -1364,6 +1403,7 @@
     document.getElementById('numpadOverlay').classList.remove('open');
     document.getElementById('numpad').classList.remove('open');
     document.body.classList.remove('numpad-open');
+    layoutNumpad();
   }
 
   function nkSync() {
@@ -1504,6 +1544,7 @@
 
   let editingSlotIdx = null;
   function openNameModal(idx, fruit) {
+    closeNumpad();
     editingSlotIdx = idx;
     document.getElementById('nameModalIcon').textContent = fruit;
     document.getElementById('nameInput').value = slotNames[idx] || '';
