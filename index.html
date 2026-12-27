@@ -857,6 +857,20 @@
     .cmp-item.adj-minus { outline: 3px solid #c0392b; outline-offset: -3px; }
     .adj-plus .cmp-adj  { background: #15803d; }
     .adj-minus .cmp-adj { background: #c0392b; }
+    .cmp-sum { display: flex; align-items: flex-start; gap: 4px; padding: 0 4px 8px; width: max-content; min-width: 100%; }
+    .sum-axis { position: relative; width: 44px; flex-shrink: 0; margin-top: 62px; align-self: stretch; }
+    .sum-tick { position: absolute; left: 0; transform: translateY(-50%); font-size: 12px; font-weight: 700; color: #556; }
+    .sum-col { flex: 1 0 108px; max-width: 200px; background: white; border-radius: 6px; }
+    .sum-head { height: 62px; text-align: center; background: #dde6f8; color: #1a56db; border-radius: 6px 6px 0 0; overflow: hidden; position: sticky; top: 0; z-index: 2; }
+    .sum-head .cmp-fruit { font-size: 24px; }
+    .sum-body { position: relative; }
+    .sum-box { position: absolute; left: 2px; right: 2px; border: 1px solid rgba(0,0,0,0.25); border-left: 6px solid var(--c); border-radius: 6px; background: var(--bg); text-align: center; padding: 2px; }
+    .sum-box.named { background: var(--grain, none), var(--kind); }
+    .sum-box.kind-iro { background: #ffe34d; }
+    .sum-name { font-size: 17px; font-weight: 800; }
+    .sum-time { font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .sum-info { font-size: 11px; font-weight: 700; color: #333; }
+    .sum-box.kind-zen .sum-name, .sum-box.kind-zen .sum-time, .sum-box.kind-zen .sum-info { background: rgba(255,255,255,0.82); border-radius: 4px; }
   </style>
 </head>
 <body>
@@ -944,6 +958,7 @@
   <div class="cmp-bar">
     <button onclick="closeCompare()">← 戻る</button>
     <div class="cmp-group">
+      <button id="cmpModeSum" onclick="setCompareMode('sum')">まとめ</button>
       <button id="cmpModeRep" onclick="setCompareMode('rep')">回転でそろえる</button>
       <button id="cmpModeTime" onclick="setCompareMode('time')">時間でそろえる</button>
     </div>
@@ -1898,7 +1913,7 @@ function scrollSlots(dir) {
   let cmpAging = 'both'; // both=両方 / only=熟成だけ / none=熟成なし
   try {
     const v = JSON.parse(localStorage.getItem(CMP_VIEW_KEY));
-    if (v && (v.mode === 'rep' || v.mode === 'time')) cmpMode = v.mode;
+    if (v && (['sum', 'rep', 'time'].includes(v.mode))) cmpMode = v.mode;
     if (v && [5, 10, 15].includes(v.band)) cmpBand = v.band;
     if (v && ['both', 'only', 'none'].includes(v.aging)) cmpAging = v.aging;
   } catch {}
@@ -1943,6 +1958,7 @@ function scrollSlots(dir) {
           aging: agingMin > 0 ? time + agingMin * 60 : null,
           bags: totalBags + r * bags !== totalRep + r ? totalBags + r * bags : null,
           named,
+          secStart: cur,
           adj: (d.rowAdj || {})[r] || 0
         });
       }
@@ -2102,7 +2118,73 @@ function scrollSlots(dir) {
     });
   }
 
+  // まとめ: 欄ごとに1つの箱。箱の位置と高さを時刻に合わせて、全体の流れを形で見せる
+  const SUM_MIN_BOX = 62; // 短い欄でも名前と時刻が読める高さ
+  function fillSummary(wrap, cols) {
+    const board = cmpEl('div', 'cmp-table cmp-sum');
+    wrap.appendChild(board);
+
+    const from = Math.min(...cols.map(c => c.start));
+    const to = Math.max(...cols.map(c => c.items[c.items.length - 1].time));
+    const height = Math.max(300, wrap.clientHeight - 80);
+    const scale = height / Math.max(1, to - from); // 1秒あたりの高さ
+    const y = t => (t - from) * scale;
+
+    const axis = cmpEl('div', 'sum-axis');
+    board.appendChild(axis);
+    let bottom = height;
+
+    cols.forEach(c => {
+      const col = cmpEl('div', 'sum-col');
+      const head = cmpEl('div', 'sum-head');
+      head.appendChild(cmpEl('div', 'cmp-fruit', SLOT_FRUITS[c.idx]));
+      if (slotNames[c.idx]) head.appendChild(cmpEl('div', 'cmp-name', slotNames[c.idx]));
+      col.appendChild(head);
+      const body = cmpEl('div', 'sum-body');
+      col.appendChild(body);
+      board.appendChild(col); // 箱の実際の高さを測るため、先に画面に置く
+
+      const groups = [];
+      c.items.forEach(it => {
+        if (it.first) groups.push([]);
+        groups[groups.length - 1].push(it);
+      });
+
+      let prevBottom = 0;
+      groups.forEach(g => {
+        const a = g[0];
+        const z = g[g.length - 1];
+        const top = Math.max(prevBottom, y(a.secStart));
+        const h = Math.max(SUM_MIN_BOX, y(z.time) - top);
+        const box = cmpEl('div', `sum-box cmp-sec${a.sec % 6}` + (a.named ? ` named ${kindClass(a.named)}` : ''));
+        box.style.top = `${top}px`;
+        box.style.minHeight = `${h - 2}px`;
+        box.appendChild(cmpEl('div', 'sum-name', a.named ? a.named.name : secLabel(a.sec)));
+        box.appendChild(cmpEl('div', 'sum-time', `${fmtSec(a.secStart)}〜${fmtSec(z.time)}`));
+        const count = `${g.length}回`;
+        const aged = cmpAging !== 'none' && z.aging !== null ? `・熟${fmtSec(z.aging)}` : '';
+        box.appendChild(cmpEl('div', 'sum-info', count + aged));
+        const adj = g.reduce((sum, it) => sum + it.adj, 0);
+        if (g.some(it => it.adj)) box.appendChild(cmpEl('div', 'sum-info', `調整 ${adj < 0 ? '−' : '+'}${Math.abs(adj)}分`));
+        body.appendChild(box);
+        prevBottom = top + Math.max(h, box.offsetHeight + 2);
+      });
+      bottom = Math.max(bottom, prevBottom);
+    });
+
+    // 左の時刻の目盛り。詰まりすぎない間隔を選ぶ
+    const step = [1800, 3600, 7200, 14400].find(v => v * scale >= 36) || 28800;
+    for (let t = Math.ceil(from / step) * step; t <= to; t += step) {
+      const tick = cmpEl('div', 'sum-tick', fmtSec(t));
+      tick.style.top = `${y(t)}px`;
+      axis.appendChild(tick);
+    }
+    board.querySelectorAll('.sum-body').forEach(el => { el.style.height = `${bottom}px`; });
+    board.style.zoom = cmpZoom;
+  }
+
   function renderCompare() {
+    document.getElementById('cmpModeSum').classList.toggle('active', cmpMode === 'sum');
     document.getElementById('cmpModeRep').classList.toggle('active', cmpMode === 'rep');
     document.getElementById('cmpModeTime').classList.toggle('active', cmpMode === 'time');
     document.getElementById('cmpBandGroup').style.display = cmpMode === 'time' ? '' : 'none';
@@ -2118,6 +2200,8 @@ function scrollSlots(dir) {
       wrap.appendChild(cmpEl('div', 'cmp-empty', '比較できるデータがありません。分や秒と、回数を入力すると表示されます。'));
       return;
     }
+
+    if (cmpMode === 'sum') { fillSummary(wrap, cols); return; }
 
     const table = cmpEl('table', 'cmp-table');
     const thead = cmpEl('thead');
