@@ -792,7 +792,7 @@
     .kind-iro   { --kind: #fffbe3; }
     .kind-zen   {
       --kind: #b9895a;
-      --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24  0 0 0 0 0.13  0 0 0 0 0.04  3.2 0 0 0 -1.2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+      --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.38' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24  0 0 0 0 0.13  0 0 0 0 0.04  4.6 0 0 0 -1.9'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
     }
     .section-card.named { opacity: 1; background: var(--grain, none), var(--kind); }
     .section-card.named .time-cell,
@@ -852,6 +852,11 @@
     .cmp-name-tag { display: inline-block; font-size: 18px; font-weight: 700; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0 5px; }
     .cmp-item.named .cmp-info { background: rgba(255,255,255,0.75); border-radius: 4px; }
     .cmp-item.named .cmp-time { background: rgba(255,255,255,0.75); border-radius: 4px; }
+    .cmp-adj { font-size: 16px; font-weight: 800; color: white; border-radius: 5px; padding: 1px 4px; margin-top: 3px; }
+    .cmp-item.adj-plus  { outline: 3px solid #15803d; outline-offset: -3px; }
+    .cmp-item.adj-minus { outline: 3px solid #c0392b; outline-offset: -3px; }
+    .adj-plus .cmp-adj  { background: #15803d; }
+    .adj-minus .cmp-adj { background: #c0392b; }
   </style>
 </head>
 <body>
@@ -1931,7 +1936,8 @@ function scrollSlots(dir) {
           time,
           aging: agingMin > 0 ? time + agingMin * 60 : null,
           bags: totalBags + r * bags !== totalRep + r ? totalBags + r * bags : null,
-          named
+          named,
+          adj: (d.rowAdj || {})[r] || 0
         });
       }
       cur += perRep * cntVal + cumRowAdj;
@@ -1966,6 +1972,12 @@ function scrollSlots(dir) {
       box.appendChild(info);
       if (it.bags !== null) box.appendChild(cmpEl('div', 'cmp-sub', `累計${it.bags}袋`));
       if (cmpAging === 'both' && it.aging !== null) box.appendChild(cmpEl('div', 'cmp-aging', `熟${fmtSec(it.aging)}`));
+      // 時間を調整した回は、ひと目で分かるようにする
+      if (it.adj) {
+        const up = it.adj > 0;
+        box.classList.add(up ? 'adj-plus' : 'adj-minus');
+        box.appendChild(cmpEl('div', 'cmp-adj', `調整 ${up ? '+' : '−'}${Math.abs(it.adj)}分`));
+      }
       td.appendChild(box);
     });
     return td;
