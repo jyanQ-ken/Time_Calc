@@ -1062,7 +1062,7 @@
         <div class="sec-num"><span class="sec-letter">${secLabel(i)}</span><span class="sec-num-idx">${i+1}</span></div>
         <div class="time-cell">
           <div class="time-cell-label">開始</div>
-          <div class="time-cell-val empty" id="start-${i}">--:--:--</div>
+          <div class="time-cell-val empty" id="start-${i}">--:--</div>
         </div>
         <div class="input-area">
           <div class="input-group g-min">
@@ -1083,7 +1083,7 @@
         </div>
         <div class="end-cell">
           <div class="time-cell-label">終了</div>
-          <div class="time-cell-val empty" id="end-${i}">--:--:--</div>
+          <div class="time-cell-val empty" id="end-${i}">--:--</div>
           <div class="dur-text" id="dur-${i}"></div>
         </div>
       </div>
@@ -1199,7 +1199,7 @@
         totalRep += cntVal;
         totalBags += cntVal * bags;
       } else {
-        endEl.textContent = '--:--:--';
+        endEl.textContent = '--:--';
         endEl.classList.add('empty');
         durEl.textContent = '';
         card.classList.remove('has-value');
@@ -1213,8 +1213,8 @@
       totalSecs > 0 ? fmtDur(totalSecs) : '―';
     const hmEl = document.getElementById('totalValHM');
     if (totalSecs > 0) {
-      const h = Math.floor(totalSecs / 3600);
-      const m = Math.floor((totalSecs % 3600) / 60);
+      const h = Math.floor(roundMin(totalSecs) / 60);
+      const m = roundMin(totalSecs) % 60;
       hmEl.textContent = h > 0 ? `${h}時間${m}分` : '';
     } else {
       hmEl.textContent = '';
@@ -1236,23 +1236,23 @@
   }
 
 
-  // 秒数 → HH:MM:SS
-  function fmtSec(totalSec) {
-    const sign = totalSec < 0 ? '-' : '';
-    const abs = Math.abs(Math.round(totalSec));
-    const h = Math.floor(abs / 3600);
-    const m = Math.floor((abs % 3600) / 60);
-    const s = abs % 60;
-    return `${sign}${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  // 表示する分(秒を四捨五入)。計算は秒まで行い、表示のときだけ丸める
+  function roundMin(totalSec) {
+    return Math.floor((Math.abs(Math.round(totalSec)) + 30) / 60);
   }
 
-  // 秒数 → 表示用(分秒)
+  // 秒数 → 時:分
+  function fmtSec(totalSec) {
+    const min = roundMin(totalSec);
+    const sign = totalSec < 0 && min ? '-' : '';
+    return `${sign}${String(Math.floor(min / 60)).padStart(2,'0')}:${String(min % 60).padStart(2,'0')}`;
+  }
+
+  // 秒数 → 表示用(分)
   function fmtDur(totalSec) {
-    const sign = totalSec < 0 ? '-' : '';
-    const abs = Math.abs(Math.round(totalSec));
-    const m = Math.floor(abs / 60);
-    const s = abs % 60;
-    return s > 0 ? `${sign}${m}分${s}秒` : `${sign}${m}分`;
+    const min = roundMin(totalSec);
+    const sign = totalSec < 0 && min ? '-' : '';
+    return `${sign}${min}分`;
   }
 
   function secLabel(i) {
@@ -1942,14 +1942,14 @@ function scrollSlots(dir) {
     const band = cmpBand * 60;
     const rows = new Map(); // 時間帯の番号 → 果物ごとの一覧
     cols.forEach((c, col) => c.items.forEach(it => {
-      const key = Math.floor(Math.round(cmpShownTime(it)) / band);
+      const key = Math.floor(roundMin(cmpShownTime(it)) * 60 / band);
       if (!rows.has(key)) rows.set(key, cols.map(() => []));
       rows.get(key)[col].push(it);
     }));
 
     const addRow = (key, lists) => {
       const tr = cmpEl('tr');
-      tr.appendChild(cmpEl('th', '', fmtSec(key * band).slice(0, -3) + '〜'));
+      tr.appendChild(cmpEl('th', '', fmtSec(key * band) + '〜'));
       lists.forEach(list => tr.appendChild(cmpCell(list.sort((a, b) => cmpShownTime(a) - cmpShownTime(b)), true)));
       tbody.appendChild(tr);
     };
@@ -1999,7 +1999,7 @@ function scrollSlots(dir) {
       const th = cmpEl('th');
       th.appendChild(cmpEl('div', 'cmp-fruit', SLOT_FRUITS[c.idx]));
       if (slotNames[c.idx]) th.appendChild(cmpEl('div', 'cmp-name', slotNames[c.idx]));
-      th.appendChild(cmpEl('div', 'cmp-sub', `開始 ${fmtSec(c.start).slice(0, -3)}`));
+      th.appendChild(cmpEl('div', 'cmp-sub', `開始 ${fmtSec(c.start)}`));
       htr.appendChild(th);
     });
     thead.appendChild(htr);
