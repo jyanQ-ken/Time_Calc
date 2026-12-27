@@ -744,7 +744,7 @@
     }
     .cmp-bar button.active { background: white; color: #1a56db; border-color: white; }
     .cmp-group { display: flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 600; }
-    .cmp-scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
+    .cmp-scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
     .cmp-table { border-collapse: separate; border-spacing: 0; background: white; }
     .cmp-table th, .cmp-table td {
       border-right: 1px solid #dde1ea; border-bottom: 1px solid #dde1ea;
@@ -952,6 +952,12 @@
       <button id="cmpAging-both" onclick="setCompareAging('both')">両方</button>
       <button id="cmpAging-only" onclick="setCompareAging('only')">熟成だけ</button>
       <button id="cmpAging-none" onclick="setCompareAging('none')">熟成なし</button>
+    </div>
+    <div class="cmp-group">
+      <button onclick="zoomCompare(cmpZoom / 1.25)">－</button>
+      <button onclick="zoomCompare(cmpZoom * 1.25)">＋</button>
+      <button onclick="fitCompare()">全体</button>
+      <button onclick="zoomCompare(1)" id="cmpZoomLabel">100%</button>
     </div>
     <div class="cmp-group" id="cmpBandGroup">
       <span>幅</span>
@@ -1947,6 +1953,70 @@ function scrollSlots(dir) {
     return { idx, start, items };
   }
 
+  // ── 比較画面の拡大・縮小 ──
+  let cmpZoom = 1;
+  const CMP_ZOOM_MIN = 0.2;
+  const CMP_ZOOM_MAX = 2;
+
+  // (x, y) は拡大の中心(表の表示範囲の左上からの位置)。そこが動かないようにする
+  function zoomCompare(z, x, y) {
+    const wrap = document.getElementById('cmpScroll');
+    const table = wrap.querySelector('.cmp-table');
+    const old = cmpZoom;
+    cmpZoom = Math.min(CMP_ZOOM_MAX, Math.max(CMP_ZOOM_MIN, z));
+    document.getElementById('cmpZoomLabel').textContent = `${Math.round(cmpZoom * 100)}%`;
+    if (!table) return;
+    if (x === undefined) { x = wrap.clientWidth / 2; y = wrap.clientHeight / 2; }
+    const left = (wrap.scrollLeft + x) * cmpZoom / old - x;
+    const top = (wrap.scrollTop + y) * cmpZoom / old - y;
+    table.style.zoom = cmpZoom;
+    wrap.scrollLeft = left;
+    wrap.scrollTop = top;
+  }
+
+  // 表全体が画面に収まる大きさにする
+  function fitCompare() {
+    const wrap = document.getElementById('cmpScroll');
+    const table = wrap.querySelector('.cmp-table');
+    if (!table) return;
+    zoomCompare(1);
+    zoomCompare(Math.min(1, wrap.clientWidth / table.offsetWidth, wrap.clientHeight / table.offsetHeight) * 0.99);
+    // 縮めると線の太さの端数で少しはみ出すことがあるので、収まるまで詰める
+    for (let i = 0; i < 10 && cmpZoom > CMP_ZOOM_MIN && (wrap.scrollWidth > wrap.clientWidth || wrap.scrollHeight > wrap.clientHeight); i++) {
+      zoomCompare(cmpZoom * 0.98);
+    }
+    wrap.scrollLeft = 0;
+    wrap.scrollTop = 0;
+  }
+
+  // 2本指で広げる・つまむ
+  (() => {
+    const wrap = document.getElementById('cmpScroll');
+    let start = null;
+    const distance = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    wrap.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) start = { dist: distance(e.touches), zoom: cmpZoom };
+    }, { passive: true });
+    wrap.addEventListener('touchmove', e => {
+      if (!start || e.touches.length !== 2) return;
+      e.preventDefault();
+      const box = wrap.getBoundingClientRect();
+      zoomCompare(start.zoom * distance(e.touches) / start.dist,
+        (e.touches[0].clientX + e.touches[1].clientX) / 2 - box.left,
+        (e.touches[0].clientY + e.touches[1].clientY) / 2 - box.top);
+    }, { passive: false });
+    const end = e => { if (e.touches.length < 2) start = null; };
+    wrap.addEventListener('touchend', end);
+    wrap.addEventListener('touchcancel', end);
+    // パソコンは Ctrl を押しながらホイール
+    wrap.addEventListener('wheel', e => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const box = wrap.getBoundingClientRect();
+      zoomCompare(cmpZoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - box.left, e.clientY - box.top);
+    }, { passive: false });
+  })();
+
   function cmpEl(tag, cls, text) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -2066,6 +2136,7 @@ function scrollSlots(dir) {
     const tbody = cmpEl('tbody');
     (cmpMode === 'rep' ? fillByRep : fillByTime)(tbody, cols);
     table.appendChild(tbody);
+    table.style.zoom = cmpZoom;
     wrap.appendChild(table);
   }
 
