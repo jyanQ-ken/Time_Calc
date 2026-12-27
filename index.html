@@ -757,7 +757,7 @@
     .cmp-table thead th:first-child { left: 0; z-index: 3; min-width: 68px; }
     .cmp-table tbody th {
       position: sticky; left: 0; z-index: 1; background: #f4f7ff; color: #334;
-      font-size: 14px; white-space: nowrap; vertical-align: middle;
+      font-size: calc(14px * var(--inv, 1)); white-space: nowrap; vertical-align: middle;
     }
     .cmp-table tbody tr:nth-child(even) td { background: #fafbff; }
     .cmp-fruit { font-size: 28px; line-height: 1.1; }
@@ -858,8 +858,8 @@
     .adj-plus .cmp-adj  { background: #15803d; }
     .adj-minus .cmp-adj { background: #c0392b; }
     .cmp-sum { display: flex; align-items: flex-start; gap: 4px; padding: 0 4px 8px; width: max-content; min-width: 100%; }
-    .sum-axis { position: relative; width: 44px; flex-shrink: 0; margin-top: 62px; align-self: stretch; }
-    .sum-tick { position: absolute; left: 0; transform: translateY(-50%); font-size: 12px; font-weight: 700; color: #556; }
+    .sum-axis { position: sticky; left: 0; z-index: 3; background: #eef1f7; width: calc(46px * var(--inv, 1)); flex-shrink: 0; margin-top: 62px; align-self: stretch; }
+    .sum-tick { position: absolute; left: 0; transform: translateY(-50%); font-size: calc(14px * var(--inv, 1)); font-weight: 800; color: #223; }
     .sum-col { flex: 1 0 108px; max-width: 200px; background: white; border-radius: 6px; }
     .sum-head { height: 62px; text-align: center; background: #dde6f8; color: #1a56db; border-radius: 6px 6px 0 0; overflow: hidden; position: sticky; top: 0; z-index: 2; }
     .sum-head .cmp-fruit { font-size: 24px; }
@@ -971,7 +971,6 @@
     <div class="cmp-group">
       <button onclick="zoomCompare(cmpZoom / 1.25)">－</button>
       <button onclick="zoomCompare(cmpZoom * 1.25)">＋</button>
-      <button onclick="fitCompare()">全体</button>
       <button onclick="zoomCompare(1)" id="cmpZoomLabel">100%</button>
     </div>
     <div class="cmp-group" id="cmpBandGroup">
@@ -1985,24 +1984,16 @@ function scrollSlots(dir) {
     if (x === undefined) { x = wrap.clientWidth / 2; y = wrap.clientHeight / 2; }
     const left = (wrap.scrollLeft + x) * cmpZoom / old - x;
     const top = (wrap.scrollTop + y) * cmpZoom / old - y;
-    table.style.zoom = cmpZoom;
+    applyZoom(table);
     wrap.scrollLeft = left;
     wrap.scrollTop = top;
   }
 
-  // 表全体が画面に収まる大きさにする
-  function fitCompare() {
-    const wrap = document.getElementById('cmpScroll');
-    const table = wrap.querySelector('.cmp-table');
-    if (!table) return;
-    zoomCompare(1);
-    zoomCompare(Math.min(1, wrap.clientWidth / table.offsetWidth, wrap.clientHeight / table.offsetHeight) * 0.99);
-    // 縮めると線の太さの端数で少しはみ出すことがあるので、収まるまで詰める
-    for (let i = 0; i < 10 && cmpZoom > CMP_ZOOM_MIN && (wrap.scrollWidth > wrap.clientWidth || wrap.scrollHeight > wrap.clientHeight); i++) {
-      zoomCompare(cmpZoom * 0.98);
-    }
-    wrap.scrollLeft = 0;
-    wrap.scrollTop = 0;
+  // 縮小しても左の時刻・回転の番号は同じ大きさで読めるようにする
+  function applyZoom(table) {
+    table.style.zoom = cmpZoom;
+    table.style.setProperty('--inv', Math.max(1, 1 / cmpZoom));
+    if (table.drawTicks) table.drawTicks();
   }
 
   // 2本指で広げる・つまむ
@@ -2172,15 +2163,18 @@ function scrollSlots(dir) {
       bottom = Math.max(bottom, prevBottom);
     });
 
-    // 左の時刻の目盛り。詰まりすぎない間隔を選ぶ
-    const step = [1800, 3600, 7200, 14400].find(v => v * scale >= 36) || 28800;
-    for (let t = Math.ceil(from / step) * step; t <= to; t += step) {
-      const tick = cmpEl('div', 'sum-tick', fmtSec(t));
-      tick.style.top = `${y(t)}px`;
-      axis.appendChild(tick);
-    }
+    // 左の時刻の目盛り。縮小したときは間隔を広げて、重ならないようにする
+    board.drawTicks = () => {
+      axis.textContent = '';
+      const step = [1800, 3600, 7200, 14400].find(v => v * scale * Math.min(1, cmpZoom) >= 28) || 28800;
+      for (let t = Math.ceil(from / step) * step; t <= to; t += step) {
+        const tick = cmpEl('div', 'sum-tick', fmtSec(t));
+        tick.style.top = `${y(t)}px`;
+        axis.appendChild(tick);
+      }
+    };
     board.querySelectorAll('.sum-body').forEach(el => { el.style.height = `${bottom}px`; });
-    board.style.zoom = cmpZoom;
+    applyZoom(board);
   }
 
   function renderCompare() {
@@ -2220,7 +2214,7 @@ function scrollSlots(dir) {
     const tbody = cmpEl('tbody');
     (cmpMode === 'rep' ? fillByRep : fillByTime)(tbody, cols);
     table.appendChild(tbody);
-    table.style.zoom = cmpZoom;
+    applyZoom(table);
     wrap.appendChild(table);
   }
 
