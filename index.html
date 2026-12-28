@@ -667,8 +667,8 @@
       font-size: calc(14px * var(--inv, 1)); white-space: nowrap; vertical-align: middle;
     }
     .cmp-table tbody tr:nth-child(even) td { background: #fafbff; }
-    .cmp-totals { background: white; color: #1c2333; border-radius: 6px; margin: 2px 3px; padding: 1px 3px; font-size: 13px; font-weight: 700; white-space: nowrap; }
-    .cmp-last { color: #d63031; font-size: 15px; }
+    .cmp-totals { color: #667; font-size: 11px; font-weight: 600; line-height: 1.4; white-space: nowrap; padding-top: 2px; }
+    .cmp-last { color: #445; }
     .cmp-fruit { font-size: 28px; line-height: 1.1; }
     .cmp-name { font-size: 13px; font-weight: 700; }
     .cmp-sub { font-size: 11px; color: #556; font-weight: 600; }
@@ -759,7 +759,7 @@
     .cmp-item.named { background: var(--grain, none), var(--kind); }
     .ns-pick.kind-iro { background: #ffe34d; }
     .cmp-item.kind-iro .cmp-name-tag { display: block; background: #ffe34d; }
-    .cmp-name-tag { display: inline-block; font-size: 18px; font-weight: 700; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0 5px; }
+    .cmp-name-tag { display: inline-block; font-size: 24px; font-weight: 800; line-height: 1.25; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0 2px; overflow-wrap: anywhere; }
     .cmp-item.named .cmp-info { background: rgba(255,255,255,0.75); border-radius: 4px; }
     .cmp-item.named .cmp-sub { background: rgba(255,255,255,0.75); border-radius: 4px; color: #222; }
     .cmp-item.named .cmp-time { background: rgba(255,255,255,0.75); border-radius: 4px; }
@@ -769,16 +769,16 @@
     .adj-plus .cmp-adj  { background: #15803d; }
     .adj-minus .cmp-adj { background: #c0392b; }
     .cmp-sum { display: flex; align-items: flex-start; gap: 4px; padding: 0 4px 8px; width: max-content; min-width: 100%; }
-    .sum-axis { position: sticky; left: 0; z-index: 3; background: #eef1f7; width: calc(46px * var(--inv, 1)); flex-shrink: 0; margin-top: 106px; align-self: stretch; }
+    .sum-axis { position: sticky; left: 0; z-index: 3; background: #eef1f7; width: calc(46px * var(--inv, 1)); flex-shrink: 0; margin-top: 90px; align-self: stretch; }
     .sum-tick { position: absolute; left: 0; transform: translateY(-50%); font-size: calc(14px * var(--inv, 1)); font-weight: 800; color: #223; }
-    .sum-col { flex: 1 0 108px; max-width: 200px; background: white; border-radius: 6px; }
-    .sum-head { height: 106px; text-align: center; background: #dde6f8; color: #1a56db; border-radius: 6px 6px 0 0; overflow: hidden; position: sticky; top: 0; z-index: 2; }
+    .sum-col { flex: 1 0 134px; max-width: 200px; background: white; border-radius: 6px; }
+    .sum-head { height: 90px; text-align: center; background: #dde6f8; color: #1a56db; border-radius: 6px 6px 0 0; overflow: hidden; position: sticky; top: 0; z-index: 2; }
     .sum-head .cmp-fruit { font-size: 24px; }
     .sum-body { position: relative; }
     .sum-box { position: absolute; left: 2px; right: 2px; border: 1px solid rgba(0,0,0,0.25); border-left: 6px solid var(--c); border-radius: 6px; background: var(--bg); text-align: center; padding: 2px; }
     .sum-box.named { background: var(--grain, none), var(--kind); }
     .sum-box.kind-iro { background: #ffe34d; }
-    .sum-name { font-size: 17px; font-weight: 800; }
+    .sum-name { font-size: 24px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
     .sum-time { font-size: 13px; font-weight: 700; white-space: nowrap; }
     .sum-aged { font-size: 12px; font-weight: 700; color: #a04800; background: white; border-radius: 4px; white-space: nowrap; margin: 1px 2px; }
     .sum-info { font-size: 11px; font-weight: 700; color: #333; }
@@ -1688,8 +1688,8 @@
     };
     const nameIn = cmpEl('input');
     nameIn.type = 'text';
-    nameIn.maxLength = 8;
-    nameIn.placeholder = '8文字まで';
+    nameIn.maxLength = 5;
+    nameIn.placeholder = '5文字まで';
     nameIn.value = n ? n.name : '';
     field('名前', nameIn);
 
@@ -2100,7 +2100,7 @@
     });
     const from = Math.min(...grouped.flat().map(b => b.begin));
     const to = Math.max(...grouped.flat().map(b => b.end));
-    const height = Math.max(300, wrap.clientHeight - 124);
+    const height = Math.max(300, wrap.clientHeight - 108);
     const scale = height / Math.max(1, to - from); // 1秒あたりの高さ
     const y = t => (t - from) * scale;
 
@@ -2130,7 +2130,7 @@
       });
       const lanes = laneEnd.length;
       if (lanes > 1) {
-        col.style.flexBasis = `${lanes * 108}px`;
+        col.style.flexBasis = `${lanes * 134}px`;
         col.style.maxWidth = `${lanes * 200}px`;
       }
 
