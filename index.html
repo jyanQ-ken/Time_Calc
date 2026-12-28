@@ -454,6 +454,7 @@
     .nk.del:active { background: #5a3030; }
     .nk.sign { background: #2a3a2a; color: #66cc88; font-size: 22px; font-weight: 700; }
     .nk.sign:active { background: #3a5a3a; }
+    .nk.sign:disabled { opacity: 0.3; }
     .nk.ok   { background: #1a56db; color: white; font-size: 20px; font-weight: 700; }
     .nk.ok:active { background: #1244b0; }
 
@@ -702,8 +703,8 @@
     #resetToast.open { display: flex; transform: translate(-50%, -50%) scale(1); }
     #resetToast .toast-icon { font-size: 36px; }
     #resetToast .toast-msg { font-size: 14px; font-weight: 600; text-align: center; line-height: 1.6; }
-    #resetToast .toast-btns { display: flex; gap: 10px; }
-    #resetToast .toast-btn {
+    #resetToast .toast-btns, #nameModal .toast-btns { display: flex; gap: 10px; }
+    #resetToast .toast-btn, #nameModal .toast-btn {
       padding: 8px 20px;
       border-radius: 8px;
       border: none;
@@ -711,7 +712,7 @@
       font-weight: 700;
       cursor: pointer;
     }
-    #resetToast .toast-btn.cancel { background: #444; color: white; }
+    #resetToast .toast-btn.cancel, #nameModal .toast-btn.cancel { background: #444; color: white; }
     #resetToast .toast-btn.danger { background: #c0392b; color: white; }
     #resetOverlay {
       display: none;
@@ -733,6 +734,8 @@
     }
     #compareView.open { display: flex; }
     /* 上は2段。①青い帯=画面の切り替え(タブ) ②白い帯=見え方の調整 */
+    #nameSheet .cmp-bar { color: white; align-items: center; padding: 8px 10px; }
+    #nameSheet .cmp-back { margin-bottom: 0; }
     .cmp-bar button { font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .cmp-bar {
       background: #1a56db; display: flex; flex-wrap: wrap; align-items: flex-end;
@@ -1025,7 +1028,7 @@
 <!-- 名前の画面(中身はscriptで作る) -->
 <div id="nameSheet">
   <div class="cmp-bar">
-    <button onclick="closeNameSheet()">← 戻る</button>
+    <button class="cmp-back" onclick="closeNameSheet()">← 戻る</button>
     <strong id="nsTitle"></strong>
   </div>
   <div class="ns-body"><div class="ns-inner" id="nsBody"></div></div>
@@ -1227,10 +1230,6 @@
         const perRep = (hasMin ? minVal * 60 : 0) + (hasSec ? secVal : 0);
         const totalDur = perRep * cntVal;
 
-        endEl.textContent = fmtSec(cur + totalDur);
-        endEl.classList.remove('empty');
-        durEl.textContent = fmtDur(totalDur);
-
         card.classList.add('has-value');
 
         tlRow.innerHTML = '';
@@ -1272,7 +1271,11 @@
         const multEl = document.getElementById(`cnt-mult-${i}`);
         if (multEl) multEl.textContent = bags > 1 ? `→${cntVal * bags}袋` : '';
 
+        // 終了と所要時間は、回ごとの調整を含める(次の欄の開始と合わせる)
         lastEndSec = cur + totalDur + cumRowAdj;
+        endEl.textContent = fmtSec(lastEndSec);
+        endEl.classList.remove('empty');
+        durEl.textContent = fmtDur(totalDur + cumRowAdj);
         cur += totalDur + cumRowAdj;
         totalSecs += totalDur + cumRowAdj;
         totalRep += cntVal;
@@ -1388,6 +1391,7 @@
   // ── テンキー ──
   let numpadTarget = null;   // 現在フォーカス中のinput要素
   let numpadStr = '0';       // テンキー入力中の文字列
+  let numpadDirty = false;   // キーを押したか。押していなければ欄は書き換えない
 
   // ラベル定義(input id → 表示名)
   const FIELD_LABELS = {
@@ -1434,7 +1438,9 @@
       el = document.getElementById(id);
     }
     numpadTarget = el;
+    numpadDirty = false;
     el.classList.add('active');
+    document.querySelector('.nk.sign').disabled = !el.classList.contains('row-adj-input');
     numpadStr = el.value !== '' && el.value !== '0' ? String(parseInt(el.value)||0) : '0';
     document.getElementById('numpadDisplay').textContent = numpadStr;
     document.getElementById('numpadLabel').textContent = getLabel(el);
@@ -1447,7 +1453,10 @@
   }
 
   function closeNumpad() {
-    if (numpadTarget) {
+    if (numpadTarget && !numpadDirty) {
+      numpadTarget.classList.remove('active');
+      numpadTarget = null;
+    } else if (numpadTarget) {
       const savedId = numpadTarget.id;
       const finalVal = numpadStr === '' || numpadStr === '-' ? '0' : numpadStr;
       numpadTarget.value = finalVal;
@@ -1471,6 +1480,7 @@
   }
 
   function nkSync() {
+    numpadDirty = true;
     document.getElementById('numpadDisplay').textContent = numpadStr;
     if (numpadTarget) {
       numpadTarget.value = numpadStr === '' || numpadStr === '-' ? '0' : numpadStr;
@@ -1482,7 +1492,8 @@
     if (numpadStr === '0' || numpadStr === '') {
       numpadStr = digit;
     } else {
-      if (numpadStr.replace('-','').length >= 4) return; // 最大4桁
+      const max = numpadTarget && numpadTarget.id.startsWith('cnt-') ? 3 : 4; // 回数は3桁まで(多すぎると固まる)
+      if (numpadStr.replace('-','').length >= max) return;
       numpadStr += digit;
     }
     nkSync();
@@ -1494,7 +1505,7 @@
   }
 
   function nkSign() {
-    if (numpadStr === '0') return;
+    if (numpadStr === '0' || !numpadTarget || !numpadTarget.classList.contains('row-adj-input')) return;
     if (numpadStr.startsWith('-')) {
       numpadStr = numpadStr.slice(1);
     } else {
@@ -1602,6 +1613,8 @@
         pressTimer = setTimeout(() => openNameModal(idx, fruit), 600);
       });
       btn.addEventListener('mouseup', () => clearTimeout(pressTimer));
+      btn.addEventListener('mouseleave', () => clearTimeout(pressTimer));
+      btn.addEventListener('touchcancel', () => clearTimeout(pressTimer));
       bar.appendChild(btn);
     });
   }
@@ -1663,6 +1676,8 @@ function scrollSlots(dir) {
   }
   adjustPadding();
   window.addEventListener('resize', adjustPadding);
+  // 「最終終了」が出て折り返したときなど、画面の大きさが同じでも見出しの高さは変わる
+  if (window.ResizeObserver) new ResizeObserver(adjustPadding).observe(document.querySelector('.header'));
 
   // ── セクションの名前(選ぶ・作る・管理) ──
   let nsSection = null;   // 名前を付けるセクション番号。null は管理だけ
@@ -2312,6 +2327,10 @@ function scrollSlots(dir) {
     renderCompare();
     document.getElementById('cmpScroll').scrollTop = 0;
   }
+
+  window.addEventListener('resize', () => {
+    if (cmpMode === 'sum' && document.getElementById('compareView').classList.contains('open')) renderCompare();
+  });
 
   // タブレットの「戻る」操作でも比較画面だけが閉じるようにする
   function openCompare() {
