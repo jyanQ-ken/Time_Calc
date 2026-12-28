@@ -869,6 +869,7 @@
     .sum-box.kind-iro { background: #ffe34d; }
     .sum-name { font-size: 17px; font-weight: 800; }
     .sum-time { font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .sum-aged { font-size: 12px; font-weight: 700; color: #a04800; background: white; border-radius: 4px; white-space: nowrap; margin: 1px 2px; }
     .sum-info { font-size: 11px; font-weight: 700; color: #333; }
     .sum-box.kind-zen { background: #d9b48a; }
   </style>
@@ -2151,10 +2152,13 @@ function scrollSlots(dir) {
         box.style.top = `${top}px`;
         box.style.minHeight = `${h - 2}px`;
         box.appendChild(cmpEl('div', 'sum-name', a.named ? a.named.name : secLabel(a.sec)));
-        box.appendChild(cmpEl('div', 'sum-time', `${fmtSec(a.secStart)}〜${fmtSec(z.time)}`));
-        const count = `${g.length}回`;
-        const aged = z.aging !== null ? `・熟${fmtSec(z.aging)}` : '';
-        box.appendChild(cmpEl('div', 'sum-info', count + aged));
+        // 熟成の時刻は「1回目の熟成〜最後の熟成」。熟成がない欄はいつも回転の時刻
+        const rotation = `${fmtSec(a.secStart)}〜${fmtSec(z.time)}`;
+        const aged = a.aging === null ? null
+          : g.length > 1 ? `熟${fmtSec(a.aging)}〜${fmtSec(z.aging)}` : `熟${fmtSec(z.aging)}`;
+        box.appendChild(cmpEl('div', 'sum-time', cmpAging === 'only' && aged ? aged : rotation));
+        if (cmpAging === 'both' && aged) box.appendChild(cmpEl('div', 'sum-aged', aged));
+        box.appendChild(cmpEl('div', 'sum-info', `${g.length}回`));
         const adj = g.reduce((sum, it) => sum + it.adj, 0);
         if (g.some(it => it.adj)) box.appendChild(cmpEl('div', 'sum-info', `調整 ${adj < 0 ? '−' : '+'}${Math.abs(adj)}分`));
         body.appendChild(box);
@@ -2181,8 +2185,6 @@ function scrollSlots(dir) {
     document.getElementById('cmpModeSum').classList.toggle('active', cmpMode === 'sum');
     document.getElementById('cmpModeRep').classList.toggle('active', cmpMode === 'rep');
     document.getElementById('cmpModeTime').classList.toggle('active', cmpMode === 'time');
-    // まとめ表示では切り替えを出さない(熟成の時刻はいつも箱に出す)
-    document.getElementById('cmpAgingGroup').style.display = cmpMode === 'sum' ? 'none' : '';
     document.getElementById('cmpBandGroup').style.display = cmpMode === 'time' ? '' : 'none';
     [5, 10, 15].forEach(n =>
       document.getElementById(`cmpBand${n}`).classList.toggle('active', cmpBand === n));
