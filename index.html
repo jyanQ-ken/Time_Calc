@@ -452,16 +452,22 @@
       white-space: nowrap;
     }
     .slot-all-reset-btn:active { background: rgba(192,57,43,0.4); }
-    /* 果物ごとの「熟成・袋数」の表示/隠す */
-    .info-switch { display: flex; align-items: center; gap: 2px; color: white; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    /* 果物ごとの切り替え。①作業(黄色・大きめ) ②練りの時だけの熟成・袋数(控えめ) */
+    .mode-area { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 20px; }
+    .info-switch { display: flex; align-items: center; gap: 2px; color: white; font-weight: 700; white-space: nowrap; }
     .info-switch > span { margin-right: 4px; }
     .info-switch button {
-      background: rgba(255,255,255,0.15); color: white; border: none; padding: 5px 12px;
-      font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+      background: rgba(255,255,255,0.15); color: white; border: none;
+      font-weight: 700; cursor: pointer; touch-action: manipulation;
     }
     .info-switch button:first-of-type { border-radius: 7px 0 0 7px; }
     .info-switch button:last-of-type { border-radius: 0 7px 7px 0; }
-    .info-switch button.active { background: white; color: #1a56db; }
+    .info-switch.work { font-size: 13px; }
+    .info-switch.work button { font-size: 14px; padding: 7px 16px; }
+    .info-switch.work button.active { background: #ffd700; color: #1c2333; }
+    .info-switch.view { font-size: 11px; color: rgba(255,255,255,0.75); }
+    .info-switch.view button { font-size: 11px; padding: 3px 9px; }
+    .info-switch.view button.active { background: white; color: #1a56db; }
     .slot-bar-label {
       font-size: 11px;
       color: rgba(255,255,255,0.6);
@@ -814,11 +820,17 @@
   <div class="slot-section">
     <div class="slot-header">
       <span class="slot-bar-label">保存スロット</span>
-      <div class="info-switch">
-        <span><span id="infoFruit"></span> 熟成・袋数</span>
-        <button id="info-show" onclick="setInfoMode('show')">表示</button>
-        <button id="info-hide" onclick="setInfoMode('hide')">隠す</button>
-        <button id="info-roll" onclick="setInfoMode('roll')">ロール</button>
+      <div class="mode-area">
+        <div class="info-switch work">
+          <span><span id="infoFruit"></span> 作業</span>
+          <button id="work-neri" onclick="setInfoMode(neriView)">練り</button>
+          <button id="work-roll" onclick="setInfoMode('roll')">ロール</button>
+        </div>
+        <div class="info-switch view" id="viewSwitch">
+          <span>熟成・袋数</span>
+          <button id="info-show" onclick="setInfoMode('show')">表示</button>
+          <button id="info-hide" onclick="setInfoMode('hide')">隠す</button>
+        </div>
       </div>
       <button class="slot-all-reset-btn" onclick="openResetToast()">🗑 全スロット削除</button>
     </div>
@@ -941,6 +953,7 @@
   let activeSlotIndex = 0;
   // 今の果物の熟成・袋数: show=表示 / hide=最初の画面だけ隠す / roll=ロール切り出し用(比較画面でも出さない)
   let infoMode = 'show';
+  let neriView = 'show'; // ロールから練りに戻したときの見え方
   const unitOf = mode => mode === 'roll' ? 'ロール' : '回'; // 数え方の言葉
   function stateInfo(state) {
     if (['show', 'hide', 'roll'].includes(state.info)) return state.info;
@@ -1141,7 +1154,11 @@
     let totalBags = 0;
     let lastEndSec = null;
 
-    ['show', 'hide', 'roll'].forEach(v =>
+    const roll = infoMode === 'roll';
+    document.getElementById('work-neri').classList.toggle('active', !roll);
+    document.getElementById('work-roll').classList.toggle('active', roll);
+    document.getElementById('viewSwitch').style.display = roll ? 'none' : '';
+    ['show', 'hide'].forEach(v =>
       document.getElementById(`info-${v}`).classList.toggle('active', infoMode === v));
     const unit = unitOf(infoMode);
     document.querySelectorAll('.cnt-unit').forEach(el => { el.textContent = unit; });
@@ -1243,6 +1260,7 @@
     }
     if (!keepStart) {
       infoMode = 'show';
+      neriView = 'show';
       document.getElementById('startH').value = '07';
       document.getElementById('startM').value = '00';
     }
@@ -1442,7 +1460,8 @@
       startH: document.getElementById('startH').value,
       startM: document.getElementById('startM').value,
       data: data.map(d => ({ ...d })),
-      info: infoMode
+      info: infoMode,
+      view: neriView
     };
   }
 
@@ -1454,6 +1473,7 @@
 
   function applyState(state) {
     infoMode = stateInfo(state);
+    neriView = infoMode === 'hide' || state.view === 'hide' ? 'hide' : 'show';
     document.getElementById('startH').value = String(savedStartH(state)).padStart(2, '0');
     document.getElementById('startM').value = String(parseInt(state.startM) || 0).padStart(2, '0');
     for (let i = 0; i < SECTION_COUNT; i++) {
@@ -1490,7 +1510,9 @@
 
   function setInfoMode(mode) {
     infoMode = mode;
+    if (mode !== 'roll') neriView = mode;
     recalc();
+    adjustPadding();
     autoSave();
   }
 
@@ -1770,7 +1792,7 @@
       slots: Array.from({ length: SLOT_COUNT }, (_, i) => {
         const s = c.slots[i];
         if (!s || !Array.isArray(s.data)) return null;
-        return { startH: text(s.startH), startM: text(s.startM), data: s.data.slice(0, SECTION_COUNT).map(cleanRow), info: stateInfo(s) };
+        return { startH: text(s.startH), startM: text(s.startM), data: s.data.slice(0, SECTION_COUNT).map(cleanRow), info: stateInfo(s), view: s.view === 'hide' ? 'hide' : 'show' };
       }),
       slotNames: Array.from({ length: SLOT_COUNT }, (_, i) => String(c.slotNames[i] || '').slice(0, 8))
     };
