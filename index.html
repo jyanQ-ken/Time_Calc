@@ -962,7 +962,7 @@
       <button id="cmpModeRep" onclick="setCompareMode('rep')">回転でそろえる</button>
       <button id="cmpModeTime" onclick="setCompareMode('time')">時間でそろえる</button>
     </div>
-    <div class="cmp-group">
+    <div class="cmp-group" id="cmpAgingGroup">
       <span>熟成</span>
       <button id="cmpAging-both" onclick="setCompareAging('both')">両方</button>
       <button id="cmpAging-only" onclick="setCompareAging('only')">熟成だけ</button>
@@ -2153,7 +2153,7 @@ function scrollSlots(dir) {
         box.appendChild(cmpEl('div', 'sum-name', a.named ? a.named.name : secLabel(a.sec)));
         box.appendChild(cmpEl('div', 'sum-time', `${fmtSec(a.secStart)}〜${fmtSec(z.time)}`));
         const count = `${g.length}回`;
-        const aged = cmpAging !== 'none' && z.aging !== null ? `・熟${fmtSec(z.aging)}` : '';
+        const aged = z.aging !== null ? `・熟${fmtSec(z.aging)}` : '';
         box.appendChild(cmpEl('div', 'sum-info', count + aged));
         const adj = g.reduce((sum, it) => sum + it.adj, 0);
         if (g.some(it => it.adj)) box.appendChild(cmpEl('div', 'sum-info', `調整 ${adj < 0 ? '−' : '+'}${Math.abs(adj)}分`));
@@ -2181,6 +2181,8 @@ function scrollSlots(dir) {
     document.getElementById('cmpModeSum').classList.toggle('active', cmpMode === 'sum');
     document.getElementById('cmpModeRep').classList.toggle('active', cmpMode === 'rep');
     document.getElementById('cmpModeTime').classList.toggle('active', cmpMode === 'time');
+    // まとめ表示では切り替えを出さない(熟成の時刻はいつも箱に出す)
+    document.getElementById('cmpAgingGroup').style.display = cmpMode === 'sum' ? 'none' : '';
     document.getElementById('cmpBandGroup').style.display = cmpMode === 'time' ? '' : 'none';
     [5, 10, 15].forEach(n =>
       document.getElementById(`cmpBand${n}`).classList.toggle('active', cmpBand === n));
