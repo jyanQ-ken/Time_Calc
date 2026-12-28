@@ -672,6 +672,8 @@
       font-size: calc(14px * var(--inv, 1)); white-space: nowrap; vertical-align: middle;
     }
     .cmp-table tbody tr:nth-child(even) td { background: #fafbff; }
+    .cmp-totals { background: white; color: #1c2333; border-radius: 6px; margin: 2px 3px; padding: 1px 3px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .cmp-last { color: #d63031; font-size: 15px; }
     .cmp-fruit { font-size: 28px; line-height: 1.1; }
     .cmp-name { font-size: 13px; font-weight: 700; }
     .cmp-sub { font-size: 11px; color: #556; font-weight: 600; }
@@ -772,10 +774,10 @@
     .adj-plus .cmp-adj  { background: #15803d; }
     .adj-minus .cmp-adj { background: #c0392b; }
     .cmp-sum { display: flex; align-items: flex-start; gap: 4px; padding: 0 4px 8px; width: max-content; min-width: 100%; }
-    .sum-axis { position: sticky; left: 0; z-index: 3; background: #eef1f7; width: calc(46px * var(--inv, 1)); flex-shrink: 0; margin-top: 62px; align-self: stretch; }
+    .sum-axis { position: sticky; left: 0; z-index: 3; background: #eef1f7; width: calc(46px * var(--inv, 1)); flex-shrink: 0; margin-top: 106px; align-self: stretch; }
     .sum-tick { position: absolute; left: 0; transform: translateY(-50%); font-size: calc(14px * var(--inv, 1)); font-weight: 800; color: #223; }
     .sum-col { flex: 1 0 108px; max-width: 200px; background: white; border-radius: 6px; }
-    .sum-head { height: 62px; text-align: center; background: #dde6f8; color: #1a56db; border-radius: 6px 6px 0 0; overflow: hidden; position: sticky; top: 0; z-index: 2; }
+    .sum-head { height: 106px; text-align: center; background: #dde6f8; color: #1a56db; border-radius: 6px 6px 0 0; overflow: hidden; position: sticky; top: 0; z-index: 2; }
     .sum-head .cmp-fruit { font-size: 24px; }
     .sum-body { position: relative; }
     .sum-box { position: absolute; left: 2px; right: 2px; border: 1px solid rgba(0,0,0,0.25); border-left: 6px solid var(--c); border-radius: 6px; background: var(--bg); text-align: center; padding: 2px; }
@@ -1998,6 +2000,17 @@
     return td;
   }
 
+  // 比較画面の列の見出し(アイコンの上): 合計の回数と袋数(ロール)、最後の時刻
+  function cmpTotals(c) {
+    const last = c.items[c.items.length - 1];
+    const hasBags = c.items.some(it => it.bags !== null);
+    const aged = cmpAging === 'only' && c.items.some(it => it.aging !== null);
+    const box = cmpEl('div', 'cmp-totals');
+    box.appendChild(cmpEl('div', '', `計${last.no}${last.unit}` + (hasBags ? `・${last.bagTotal}袋` : '')));
+    box.appendChild(cmpEl('div', 'cmp-last', `${aged ? '熟成' : '終了'} ${fmtSec(Math.max(...c.items.map(cmpShownTime)))}`));
+    return box;
+  }
+
   // 回転でそろえる: 同じ通し回数を同じ行に
   function fillByRep(tbody, cols) {
     const byNo = cols.map(c => new Map(c.items.map(it => [it.no, it])));
@@ -2071,7 +2084,7 @@
     });
     const from = Math.min(...grouped.flat().map(b => b.begin));
     const to = Math.max(...grouped.flat().map(b => b.end));
-    const height = Math.max(300, wrap.clientHeight - 80);
+    const height = Math.max(300, wrap.clientHeight - 124);
     const scale = height / Math.max(1, to - from); // 1秒あたりの高さ
     const y = t => (t - from) * scale;
 
@@ -2082,6 +2095,7 @@
     cols.forEach((c, col_no) => {
       const col = cmpEl('div', 'sum-col');
       const head = cmpEl('div', 'sum-head');
+      head.appendChild(cmpTotals(c));
       head.appendChild(cmpEl('div', 'cmp-fruit', SLOT_FRUITS[c.idx]));
       if (slotNames[c.idx]) head.appendChild(cmpEl('div', 'cmp-name', slotNames[c.idx]));
       col.appendChild(head);
@@ -2173,6 +2187,7 @@
     htr.appendChild(cmpEl('th', '', cmpMode === 'rep' ? '回転' : '時間'));
     cols.forEach(c => {
       const th = cmpEl('th');
+      th.appendChild(cmpTotals(c));
       th.appendChild(cmpEl('div', 'cmp-fruit', SLOT_FRUITS[c.idx]));
       if (slotNames[c.idx]) th.appendChild(cmpEl('div', 'cmp-name', slotNames[c.idx]));
       th.appendChild(cmpEl('div', 'cmp-sub', `開始 ${fmtSec(c.start)}`));
