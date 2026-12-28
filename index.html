@@ -800,7 +800,7 @@
     <h1>⏱ 時間計算アプリ</h1>
     <span class="start-label">開始時刻</span>
     <div class="start-time-wrap">
-      <input type="number" class="hms-input" id="startH" placeholder="00" min="0" max="99" value="07" oninput="padStartInput(this)" onblur="padStartInput(this)">
+      <input type="number" class="hms-input" id="startH" placeholder="00" min="0" max="99" value="00" oninput="padStartInput(this)" onblur="padStartInput(this)">
       <span class="hms-sep">:</span>
       <input type="number" class="hms-input" id="startM" placeholder="00" min="0" max="59" value="00" oninput="padStartInput(this)" onblur="padStartInput(this)">
     </div>
@@ -1308,7 +1308,7 @@
     if (!keepStart) {
       infoMode = 'show';
       neriView = 'show';
-      document.getElementById('startH').value = '07';
+      document.getElementById('startH').value = '00';
       document.getElementById('startM').value = '00';
     }
     recalc();
@@ -1513,10 +1513,10 @@
     };
   }
 
-  // 保存してある開始の時。未入力なら7時、「0」はそのまま0時
+  // 保存してある開始の時。未入力なら0時、「0」はそのまま0時
   function savedStartH(state) {
     const h = parseInt(state.startH);
-    return Number.isNaN(h) ? 7 : h;
+    return Number.isNaN(h) ? 0 : h;
   }
 
   function applyState(state) {
