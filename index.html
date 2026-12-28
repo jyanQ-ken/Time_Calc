@@ -1851,7 +1851,8 @@
     const m0 = parseInt(state.startM) || 0;
     const start = h0 * 3600 + m0 * 60;
     const items = [];
-    calcSections(state.data, start, !!state.hide).forEach(s => s.reps.forEach(({ r, adj, time, aging }) => {
+    // 比較画面は「隠す」にした果物も熟成と袋数を使う(熟成の出し入れは上の表示ボタンで)
+    calcSections(state.data, start).forEach(s => s.reps.forEach(({ r, adj, time, aging }) => {
       const no = s.repBefore + r;
       const bagTotal = s.bagsBefore + r * s.bags;
       items.push({
