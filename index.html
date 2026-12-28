@@ -452,6 +452,16 @@
       white-space: nowrap;
     }
     .slot-all-reset-btn:active { background: rgba(192,57,43,0.4); }
+    /* 果物ごとの「熟成・袋数」の表示/隠す */
+    .info-switch { display: flex; align-items: center; gap: 2px; color: white; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .info-switch > span { margin-right: 4px; }
+    .info-switch button {
+      background: rgba(255,255,255,0.15); color: white; border: none; padding: 5px 12px;
+      font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+    }
+    .info-switch button:first-of-type { border-radius: 7px 0 0 7px; }
+    .info-switch button:last-of-type { border-radius: 0 7px 7px 0; }
+    .info-switch button.active { background: white; color: #1a56db; }
     .slot-bar-label {
       font-size: 11px;
       color: rgba(255,255,255,0.6);
@@ -803,6 +813,11 @@
   <div class="slot-section">
     <div class="slot-header">
       <span class="slot-bar-label">保存スロット</span>
+      <div class="info-switch">
+        <span><span id="infoFruit"></span> 熟成・袋数</span>
+        <button id="info-show" onclick="setHideInfo(false)">表示</button>
+        <button id="info-hide" onclick="setHideInfo(true)">隠す</button>
+      </div>
       <button class="slot-all-reset-btn" onclick="openResetToast()">🗑 全スロット削除</button>
     </div>
     <div class="slot-scroll-wrap">
@@ -922,6 +937,7 @@
   const SLOT_KEY = 'timeCalcSlots';
   const SLOT_NAME_KEY = 'timeCalcSlotNames';
   let activeSlotIndex = 0;
+  let hideInfo = false; // 今の果物で熟成時間と袋数を隠すか(切り出し用)
   let slots = (() => {
     try { return JSON.parse(localStorage.getItem(SLOT_KEY)) || Array(SLOT_COUNT).fill(null); }
     catch { return Array(SLOT_COUNT).fill(null); }
@@ -1044,15 +1060,16 @@
   }
 
   // 全セクションの時刻を計算する(秒単位)。入力画面と比較画面の両方がこれを使う
-  function calcSections(rows, startSec) {
+  // plain: 熟成時間と袋数を使わない(名前と色はそのまま)
+  function calcSections(rows, startSec, plain) {
     let cur = startSec;
     let totalRep = 0;
     let totalBags = 0;
     return Array.from({ length: SECTION_COUNT }, (_, i) => {
       const d = rows[i] || emptyRow();
       const named = findName(d.nameId);
-      const bags = named ? named.bags : 1;
-      const agingMin = named ? named.aging : 0;
+      const bags = named && !plain ? named.bags : 1;
+      const agingMin = named && !plain ? named.aging : 0;
       const min = parseFloat(d.min);
       const sec = parseFloat(d.sec);
       const cnt = parseFloat(d.cnt);
@@ -1116,7 +1133,11 @@
     let totalBags = 0;
     let lastEndSec = null;
 
-    calcSections(data, h0 * 3600 + m0 * 60).forEach(s => {
+    ['show', 'hide'].forEach(v =>
+      document.getElementById(`info-${v}`).classList.toggle('active', hideInfo === (v === 'hide')));
+    document.getElementById('infoFruit').textContent = SLOT_FRUITS[activeSlotIndex];
+
+    calcSections(data, h0 * 3600 + m0 * 60, hideInfo).forEach(s => {
       const i = s.i;
       const startEl = document.getElementById(`start-${i}`);
       const endEl = document.getElementById(`end-${i}`);
@@ -1209,6 +1230,7 @@
       document.getElementById(`cnt-${i}`).value = '';
     }
     if (!keepStart) {
+      hideInfo = false;
       document.getElementById('startH').value = '07';
       document.getElementById('startM').value = '00';
     }
@@ -1407,7 +1429,8 @@
     return {
       startH: document.getElementById('startH').value,
       startM: document.getElementById('startM').value,
-      data: data.map(d => ({ ...d }))
+      data: data.map(d => ({ ...d })),
+      hide: hideInfo
     };
   }
 
@@ -1418,6 +1441,7 @@
   }
 
   function applyState(state) {
+    hideInfo = !!state.hide;
     document.getElementById('startH').value = String(savedStartH(state)).padStart(2, '0');
     document.getElementById('startM').value = String(parseInt(state.startM) || 0).padStart(2, '0');
     for (let i = 0; i < SECTION_COUNT; i++) {
@@ -1450,6 +1474,12 @@
   // 開始時刻だけを覚えている果物は「空」として扱う
   function hasInput(state) {
     return !!state && Object.values(state.data || {}).some(d => d && (d.min || d.sec || d.cnt || d.nameId));
+  }
+
+  function setHideInfo(hide) {
+    hideInfo = hide;
+    recalc();
+    autoSave();
   }
 
   function renderSlotBar() {
@@ -1531,7 +1561,7 @@
     const btn = document.getElementById(`name-${i}`);
     btn.textContent = n ? n.name : '＋ 名前';
     btn.classList.toggle('set', !!n);
-    document.getElementById(`name-info-${i}`).textContent = n ? nameSummary(n) : '';
+    document.getElementById(`name-info-${i}`).textContent = n && !hideInfo ? nameSummary(n) : '';
     if (n) card.classList.add('named', kindClass(n));
   }
 
@@ -1728,7 +1758,7 @@
       slots: Array.from({ length: SLOT_COUNT }, (_, i) => {
         const s = c.slots[i];
         if (!s || !Array.isArray(s.data)) return null;
-        return { startH: text(s.startH), startM: text(s.startM), data: s.data.slice(0, SECTION_COUNT).map(cleanRow) };
+        return { startH: text(s.startH), startM: text(s.startM), data: s.data.slice(0, SECTION_COUNT).map(cleanRow), hide: !!s.hide };
       }),
       slotNames: Array.from({ length: SLOT_COUNT }, (_, i) => String(c.slotNames[i] || '').slice(0, 8))
     };
@@ -1821,7 +1851,7 @@
     const m0 = parseInt(state.startM) || 0;
     const start = h0 * 3600 + m0 * 60;
     const items = [];
-    calcSections(state.data, start).forEach(s => s.reps.forEach(({ r, adj, time, aging }) => {
+    calcSections(state.data, start, !!state.hide).forEach(s => s.reps.forEach(({ r, adj, time, aging }) => {
       const no = s.repBefore + r;
       const bagTotal = s.bagsBefore + r * s.bags;
       items.push({
