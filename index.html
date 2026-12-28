@@ -446,7 +446,7 @@
       white-space: nowrap;
     }
     .slot-all-reset-btn:active { background: rgba(192,57,43,0.4); }
-    /* 果物ごとの切り替え。①作業(黄色・大きめ) ②練りの時だけの熟成・袋数(控えめ) */
+    /* アイコンごとの切り替え。①作業(黄色・大きめ) ②練りの時だけの熟成・袋数(控えめ) */
     .mode-area { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 20px; }
     .info-switch { display: flex; align-items: center; gap: 2px; color: white; font-weight: 700; white-space: nowrap; }
     .info-switch > span { margin-right: 4px; }
@@ -510,7 +510,7 @@
     .slot-btn.active-slot .slot-status { color: #1a56db; font-weight: 800; }
     .slot-btn:active { transform: scale(0.94); }
     .slot-btn.active-slot:active { transform: scale(1.14); }
-    /* 名前を付けた果物は、アイコンを小さくして名前を目立たせる */
+    /* 名前を付けたアイコンは、アイコンを小さくして名前を目立たせる */
     .slot-btn.has-name .slot-icon { font-size: 20px; }
     .slot-btn.has-name .slot-status { font-size: 16px; font-weight: 800; white-space: nowrap; letter-spacing: 0; }
     .slot-btn.has-name.active-slot .slot-icon { font-size: 24px; }
@@ -539,6 +539,11 @@
     }
     #nameInput::placeholder { color: rgba(255,255,255,0.3); }
     #nameInput:focus { outline: none; border-color: rgba(255,255,255,0.7); }
+    #nameModal { width: min(92vw, 420px); max-height: 92vh; overflow-y: auto; }
+    #nameModal > * { flex-shrink: 0; }
+    .icon-grid { width: 100%; max-height: 40vh; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+    .icon-choice { font-size: 28px; line-height: 1; padding: 7px 0; border-radius: 9px; border: 2px solid transparent; background: rgba(255,255,255,0.1); cursor: pointer; }
+    .icon-choice.selected { border-color: #ffd400; background: rgba(255,255,255,0.3); }
     /* ── 行ごと時間調整 ── */
     .row-adj-input { display: none; }
     .row-adj-btn {
@@ -856,8 +861,9 @@
 <div id="nameOverlay" onclick="closeNameModal()"></div>
 <div id="nameModal">
   <div id="nameModalIcon"></div>
-  <div id="nameModalTitle">長押しで名前を編集</div>
+  <div id="nameModalTitle">名前とアイコン(アイコンを長押しで開きます)</div>
   <input type="text" id="nameInput" placeholder="名前を入力(8文字まで)" maxlength="8">
+  <div class="icon-grid" id="iconGrid"></div>
   <div class="toast-btns">
     <button class="toast-btn cancel" onclick="closeNameModal()">キャンセル</button>
     <button class="toast-btn ok" onclick="saveSlotName()" style="background:#1a56db;color:white;">決定</button>
@@ -954,8 +960,24 @@
   const SLOT_COUNT = 30;
   const SLOT_KEY = 'timeCalcSlots';
   const SLOT_NAME_KEY = 'timeCalcSlotNames';
+  // アイコンは自分で選べる。選んでいない所は SLOT_FRUITS のまま
+  const ICON_CHOICES = [...new Set([...SLOT_FRUITS,
+    '🫐','🍏','🫒','🫑','🫛','🧇','🥞','🍞','🥖','🥨','🥯','🫓','🥪','🌭','🍔','🍕','🌮','🥟','🍙','🍘','🍡',
+    '🍰','🎂','🧁','🥧','🍩','🍪','🍫','🍮','🍬','🍭','🍯','🥛','🧈','🧀','🥚','☕','🍵','⭐','❤️','🌸','🍀'])];
+  const SLOT_ICON_KEY = 'timeCalcSlotIcons';
+  let slotIcons = (() => {
+    try { return cleanIcons(JSON.parse(localStorage.getItem(SLOT_ICON_KEY))); }
+    catch { return cleanIcons(null); }
+  })();
+  function cleanIcons(list) {
+    return Array.from({ length: SLOT_COUNT }, (_, i) => list && ICON_CHOICES.includes(list[i]) ? list[i] : '');
+  }
+  function slotIcon(i) { return slotIcons[i] || SLOT_FRUITS[i]; }
+  function persistSlotIcons() {
+    try { localStorage.setItem(SLOT_ICON_KEY, JSON.stringify(slotIcons)); } catch {}
+  }
   let activeSlotIndex = 0;
-  // 今の果物の熟成・袋数: show=表示 / hide=最初の画面だけ隠す / roll=ロール切り出し用(比較画面でも出さない)
+  // 今のアイコンの熟成・袋数: show=表示 / hide=最初の画面だけ隠す / roll=ロール切り出し用(比較画面でも出さない)
   let infoMode = 'show';
   let neriView = 'show'; // ロールから練りに戻したときの見え方
   const unitOf = mode => mode === 'roll' ? 'ロール' : '回'; // 数え方の言葉
@@ -971,7 +993,7 @@
     try { return JSON.parse(localStorage.getItem(SLOT_NAME_KEY)) || Array(SLOT_COUNT).fill(''); }
     catch { return Array(SLOT_COUNT).fill(''); }
   })();
-  // セクションに付ける名前の一覧。どの果物・どのセクションでも共通
+  // セクションに付ける名前の一覧。どのアイコン・どのセクションでも共通
   const NAME_LIST_KEY = 'timeCalcSectionNames';
   let nameList = (() => {
     try { return cleanNames(JSON.parse(localStorage.getItem(NAME_LIST_KEY))); }
@@ -1168,7 +1190,7 @@
     document.querySelectorAll('.cnt-unit').forEach(el => { el.textContent = unit; });
     document.querySelectorAll('[id^="cnt-"].num-input').forEach(el => { el.placeholder = unit; });
     document.getElementById('totalRepLabel').textContent = infoMode === 'roll' ? '累計ロール数' : '累計回数';
-    document.getElementById('infoFruit').textContent = SLOT_FRUITS[activeSlotIndex];
+    document.getElementById('infoFruit').textContent = slotIcon(activeSlotIndex);
 
     calcSections(data, h0 * 3600 + m0 * 60, infoMode !== 'show').forEach(s => {
       const i = s.i;
@@ -1277,7 +1299,7 @@
   }
 
   function resetAll() {
-    if (!confirm('この果物の入力を消しますか?\n(開始時刻は残ります)')) return;
+    if (!confirm(`${slotIcon(activeSlotIndex)} の入力を消しますか?\n(開始時刻は残ります)`)) return;
     takeBackup('リセット前');
     clearAll(true);
     slots[activeSlotIndex] = getCurrentState(); // 開始時刻を覚えておく
@@ -1513,7 +1535,7 @@
     if (was !== hasInput(slots[activeSlotIndex])) renderSlotBar();
   }
 
-  // 開始時刻だけを覚えている果物は「空」として扱う
+  // 開始時刻だけを覚えているアイコンは「空」として扱う
   function hasInput(state) {
     return !!state && Object.values(state.data || {}).some(d => d && (d.min || d.sec || d.cnt || d.nameId));
   }
@@ -1529,7 +1551,7 @@
   // 作業(練り/ロール)は、うっかり切り替わらないように確認してから
   function switchWork(toRoll) {
     if (toRoll === (infoMode === 'roll')) return;
-    const fruit = SLOT_FRUITS[activeSlotIndex];
+    const fruit = slotIcon(activeSlotIndex);
     if (!confirm(`${fruit} の作業を「${toRoll ? 'ロール' : '練り'}」に切り替えますか?`)) return;
     setInfoMode(toRoll ? 'roll' : neriView);
   }
@@ -1537,7 +1559,8 @@
   function renderSlotBar() {
     const bar = document.getElementById('slotBar');
     bar.querySelectorAll('.slot-btn').forEach(el => el.remove());
-    SLOT_FRUITS.forEach((fruit, idx) => {
+    SLOT_FRUITS.forEach((_, idx) => {
+      const fruit = slotIcon(idx);
       const btn = document.createElement('button');
       const name = slotNames[idx] || '';
       const filled = hasInput(slots[idx]);
@@ -1550,12 +1573,12 @@
       // 長押し:名前編集
       let pressTimer = null;
       btn.addEventListener('touchstart', () => {
-        pressTimer = setTimeout(() => openNameModal(idx, fruit), 600);
+        pressTimer = setTimeout(() => openNameModal(idx), 600);
       }, { passive: true });
       btn.addEventListener('touchend', () => clearTimeout(pressTimer));
       btn.addEventListener('touchmove', () => clearTimeout(pressTimer));
       btn.addEventListener('mousedown', () => {
-        pressTimer = setTimeout(() => openNameModal(idx, fruit), 600);
+        pressTimer = setTimeout(() => openNameModal(idx), 600);
       });
       btn.addEventListener('mouseup', () => clearTimeout(pressTimer));
       btn.addEventListener('mouseleave', () => clearTimeout(pressTimer));
@@ -1565,14 +1588,30 @@
   }
 
   let editingSlotIdx = null;
-  function openNameModal(idx, fruit) {
+  let editingIcon = '';
+  function renderIconGrid() {
+    document.getElementById('nameModalIcon').textContent = editingIcon;
+    const grid = document.getElementById('iconGrid');
+    grid.textContent = '';
+    ICON_CHOICES.forEach(icon => {
+      const b = cmpEl('button', 'icon-choice' + (icon === editingIcon ? ' selected' : ''), icon);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        editingIcon = icon;
+        document.getElementById('nameModalIcon').textContent = icon;
+        grid.querySelectorAll('.icon-choice').forEach(el => el.classList.toggle('selected', el === b));
+      });
+      grid.appendChild(b);
+    });
+  }
+  function openNameModal(idx) {
     closeNumpad();
     editingSlotIdx = idx;
-    document.getElementById('nameModalIcon').textContent = fruit;
+    editingIcon = slotIcon(idx);
+    renderIconGrid();
     document.getElementById('nameInput').value = slotNames[idx] || '';
     document.getElementById('nameOverlay').classList.add('open');
     document.getElementById('nameModal').classList.add('open');
-    setTimeout(() => document.getElementById('nameInput').focus(), 100);
   }
   function closeNameModal() {
     document.getElementById('nameOverlay').classList.remove('open');
@@ -1583,7 +1622,10 @@
     if (editingSlotIdx === null) return;
     slotNames[editingSlotIdx] = document.getElementById('nameInput').value.trim();
     persistSlotNames();
+    slotIcons[editingSlotIdx] = editingIcon === SLOT_FRUITS[editingSlotIdx] ? '' : editingIcon;
+    persistSlotIcons();
     closeNameModal();
+    recalc();
     renderSlotBar();
   }
 
@@ -1782,10 +1824,10 @@
       return Array.isArray(list) ? list : [];
     } catch { return []; }
   }
-  function backupContent() { return { names: nameList, slots, slotNames }; }
+  function backupContent() { return { names: nameList, slots, slotNames, slotIcons }; }
 
   function takeBackup(reason) {
-    if (!nameList.length && !slots.some(Boolean) && !slotNames.some(Boolean)) return;
+    if (!nameList.length && !slots.some(Boolean) && !slotNames.some(Boolean) && !slotIcons.some(Boolean)) return;
     const list = readBackups();
     const content = JSON.stringify(backupContent());
     if (list.length && JSON.stringify(list[0].content) === content) return;
@@ -1812,7 +1854,9 @@
         if (!s || !Array.isArray(s.data)) return null;
         return { startH: text(s.startH), startM: text(s.startM), data: s.data.slice(0, SECTION_COUNT).map(cleanRow), info: stateInfo(s), view: s.view === 'hide' ? 'hide' : 'show' };
       }),
-      slotNames: Array.from({ length: SLOT_COUNT }, (_, i) => String(c.slotNames[i] || '').slice(0, 8))
+      slotNames: Array.from({ length: SLOT_COUNT }, (_, i) => String(c.slotNames[i] || '').slice(0, 8)),
+      // アイコンを選べる前の控えには入っていないので、そのときは今のまま
+      slotIcons: Array.isArray(c.slotIcons) ? cleanIcons(c.slotIcons) : slotIcons
     };
   }
 
@@ -1824,6 +1868,8 @@
     nameList = c.names;
     slots = c.slots;
     slotNames = c.slotNames;
+    slotIcons = c.slotIcons;
+    persistSlotIcons();
     persistNameList();
     persistSlots();
     persistSlotNames();
@@ -1895,18 +1941,18 @@
     if (v && ['both', 'only', 'none'].includes(v.aging)) cmpAging = v.aging;
   } catch {}
 
-  // 1つの果物の全回を、比較画面で使う形にする
+  // 1つのアイコンの全回を、比較画面で使う形にする
   function slotItems(idx) {
     const state = slots[idx];
     if (!state || !state.data) return null;
-    // 表示中の果物は画面の値そのまま。それ以外は切り替えたとき(applyState)と同じ扱い
+    // 表示中のアイコンは画面の値そのまま。それ以外は切り替えたとき(applyState)と同じ扱い
     const h0 = idx === activeSlotIndex ? (parseInt(state.startH) || 0) : savedStartH(state);
     const m0 = parseInt(state.startM) || 0;
     const start = h0 * 3600 + m0 * 60;
     const items = [];
-    const roll = stateInfo(state) === 'roll'; // ロールの果物は熟成と袋数を出さない
+    const roll = stateInfo(state) === 'roll'; // ロールのアイコンは熟成と袋数を出さない
     const unit = unitOf(stateInfo(state));
-    // 比較画面は「隠す」にした果物も熟成と袋数を使う(熟成の出し入れは上の表示ボタンで)
+    // 比較画面は「隠す」にしたアイコンも熟成と袋数を使う(熟成の出し入れは上の表示ボタンで)
     calcSections(state.data, start, roll).forEach(s => s.reps.forEach(({ r, adj, time, aging }) => {
       const no = s.repBefore + r;
       const bagTotal = s.bagsBefore + r * s.bags;
@@ -2045,7 +2091,7 @@
   // 時間でそろえる: 同じ時間帯を同じ行に
   function fillByTime(tbody, cols) {
     const band = cmpBand * 60;
-    const rows = new Map(); // 時間帯の番号 → 果物ごとの一覧
+    const rows = new Map(); // 時間帯の番号 → アイコンごとの一覧
     cols.forEach((c, col) => c.items.forEach(it => {
       const key = Math.floor(roundMin(cmpShownTime(it)) * 60 / band);
       if (!rows.has(key)) rows.set(key, cols.map(() => []));
@@ -2119,7 +2165,7 @@
       const col = cmpEl('div', 'sum-col');
       const head = cmpEl('div', 'sum-head');
       head.appendChild(cmpTotals(c));
-      head.appendChild(cmpEl('div', 'cmp-fruit', SLOT_FRUITS[c.idx]));
+      head.appendChild(cmpEl('div', 'cmp-fruit', slotIcon(c.idx)));
       if (slotNames[c.idx]) head.appendChild(cmpEl('div', 'cmp-name', slotNames[c.idx]));
       col.appendChild(head);
       const body = cmpEl('div', 'sum-body');
@@ -2220,7 +2266,7 @@
     cols.forEach(c => {
       const th = cmpEl('th');
       th.appendChild(cmpTotals(c));
-      th.appendChild(cmpEl('div', 'cmp-fruit', SLOT_FRUITS[c.idx]));
+      th.appendChild(cmpEl('div', 'cmp-fruit', slotIcon(c.idx)));
       if (slotNames[c.idx]) th.appendChild(cmpEl('div', 'cmp-name', slotNames[c.idx]));
       th.appendChild(cmpEl('div', 'cmp-sub', `開始 ${fmtSec(c.start)}`));
       htr.appendChild(th);
@@ -2270,7 +2316,7 @@
   // タブレットの「戻る」操作でも比較画面だけが閉じるようにする
   function openCompare() {
     closeNumpad();
-    cmpWork = infoMode === 'roll' ? 'roll' : 'neri'; // 今選んでいる果物の作業から見せる
+    cmpWork = infoMode === 'roll' ? 'roll' : 'neri'; // 今選んでいるアイコンの作業から見せる
     document.getElementById('compareView').classList.add('open'); // 箱の高さを測るため、開いてから描く
     renderCompare();
     history.pushState({ compare: true }, '');
