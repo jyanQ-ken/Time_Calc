@@ -617,6 +617,7 @@
       background: transparent; color: white; border: 1.5px solid rgba(255,255,255,0.5); border-radius: 7px;
       padding: 8px 12px; font-size: 14px; margin-bottom: 6px;
     }
+    .cmp-work { margin-bottom: 6px; }
     .cmp-tabs { display: flex; gap: 4px; align-items: flex-end; }
     .cmp-tabs button {
       background: rgba(255,255,255,0.16); color: white; border: none; border-radius: 10px 10px 0 0;
@@ -869,6 +870,11 @@
 <div id="compareView">
   <div class="cmp-bar">
     <button class="cmp-back" onclick="closeCompare()">← 戻る</button>
+    <div class="info-switch work cmp-work">
+      <span>作業</span>
+      <button id="cmpWorkNeri" onclick="setCompareWork('neri')">練り</button>
+      <button id="cmpWorkRoll" onclick="setCompareWork('roll')">ロール</button>
+    </div>
     <div class="cmp-tabs">
       <button id="cmpModeSum" onclick="setCompareMode('sum')">まとめ</button>
       <button id="cmpModeRep" onclick="setCompareMode('rep')">回転でそろえる</button>
@@ -1876,6 +1882,7 @@
   const CMP_VIEW_KEY = 'timeCalcCompareView';
   const CMP_MAX_EMPTY_ROWS = 6; // これより長い空き時間は1行にまとめる
   let cmpMode = 'rep';
+  let cmpWork = 'neri'; // 比較する作業(neri=練り / roll=ロール)。時間の幅が違いすぎるので分ける
   let cmpBand = 10;
   let cmpAging = 'both'; // both=両方 / only=熟成だけ / none=熟成なし
   try {
@@ -2182,9 +2189,17 @@
 
     const wrap = document.getElementById('cmpScroll');
     wrap.textContent = '';
-    const cols = SLOT_FRUITS.map((_, idx) => slotItems(idx)).filter(c => c && c.items.length);
+    const roll = cmpWork === 'roll';
+    document.getElementById('cmpWorkNeri').classList.toggle('active', !roll);
+    document.getElementById('cmpWorkRoll').classList.toggle('active', roll);
+    document.getElementById('cmpModeRep').textContent = roll ? 'ロール数でそろえる' : '回転でそろえる';
+    // ロールには熟成がないので表示の切り替えは出さない。出すものがなければ白い帯ごと消す
+    document.getElementById('cmpAgingGroup').style.display = roll ? 'none' : '';
+    document.querySelector('.cmp-sub-bar').style.display = roll && cmpMode !== 'time' ? 'none' : '';
+    const cols = SLOT_FRUITS.map((_, idx) => slotItems(idx))
+      .filter(c => c && c.items.length && (c.items[0].unit === 'ロール') === roll);
     if (!cols.length) {
-      wrap.appendChild(cmpEl('div', 'cmp-empty', '比較できるデータがありません。分や秒と、回数を入力すると表示されます。'));
+      wrap.appendChild(cmpEl('div', 'cmp-empty', `「${roll ? 'ロール' : '練り'}」で比較できるデータがありません。分や秒と、${roll ? 'ロール数' : '回数'}を入力すると表示されます。`));
       return;
     }
 
@@ -2193,7 +2208,7 @@
     const table = cmpEl('table', 'cmp-table');
     const thead = cmpEl('thead');
     const htr = cmpEl('tr');
-    htr.appendChild(cmpEl('th', '', cmpMode === 'rep' ? '回転' : '時間'));
+    htr.appendChild(cmpEl('th', '', cmpMode === 'rep' ? (roll ? 'ロール' : '回転') : '時間'));
     cols.forEach(c => {
       const th = cmpEl('th');
       th.appendChild(cmpTotals(c));
@@ -2214,6 +2229,13 @@
 
   function saveCompareView() {
     try { localStorage.setItem(CMP_VIEW_KEY, JSON.stringify({ mode: cmpMode, band: cmpBand, aging: cmpAging })); } catch {}
+  }
+  function setCompareWork(work) {
+    cmpWork = work;
+    renderCompare();
+    const wrap = document.getElementById('cmpScroll');
+    wrap.scrollTop = 0;
+    wrap.scrollLeft = 0;
   }
   function setCompareMode(mode) {
     cmpMode = mode;
@@ -2240,6 +2262,7 @@
   // タブレットの「戻る」操作でも比較画面だけが閉じるようにする
   function openCompare() {
     closeNumpad();
+    cmpWork = infoMode === 'roll' ? 'roll' : 'neri'; // 今選んでいる果物の作業から見せる
     document.getElementById('compareView').classList.add('open'); // 箱の高さを測るため、開いてから描く
     renderCompare();
     history.pushState({ compare: true }, '');
