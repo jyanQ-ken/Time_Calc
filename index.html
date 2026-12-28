@@ -2053,7 +2053,7 @@
     return cmpAging === 'only' && it.aging !== null ? it.aging : it.time;
   }
 
-  // 「熟成時間のみ」で熟成がない回は、回転の時刻を出さない(熟成と見間違えないように)
+  // 「熟成時間のみ」で熟成がない回は、できる時刻に「熟成なし」を添える(熟成と見間違えないように)
   function cmpNoAging(it) {
     return cmpAging === 'only' && it.aging === null && it.unit !== 'ロール';
   }
@@ -2066,7 +2066,8 @@
       const aged = cmpAging === 'only' && it.aging !== null;
       const timeLine = cmpEl('div', 'cmp-time');
       if (aged) timeLine.appendChild(cmpEl('span', 'cmp-aged-label', '熟成'));
-      timeLine.appendChild(document.createTextNode(cmpNoAging(it) ? '熟成なし' : fmtSec(cmpShownTime(it))));
+      if (cmpNoAging(it)) timeLine.appendChild(cmpEl('span', 'cmp-aged-label', '熟成なし'));
+      timeLine.appendChild(document.createTextNode(fmtSec(cmpShownTime(it))));
       box.appendChild(timeLine);
       const info = cmpEl('div', 'cmp-info', withNo ? `${it.no}${it.unit === '回' ? '回転' : it.unit} ` : '');
       info.appendChild(cmpEl('span', 'cmp-badge', secLabel(it.sec)));
@@ -2094,7 +2095,7 @@
     box.appendChild(cmpEl('div', '', `計${last.no}${last.unit}` + (hasBags ? `・${last.bagTotal}袋` : '')));
     // 終了は最後の回の時刻(最初の画面の「最終終了」と同じ)。熟成は一番遅い時刻
     const end = aged ? Math.max(...c.items.filter(it => it.aging !== null).map(it => it.aging)) : last.time;
-    box.appendChild(cmpEl('div', 'cmp-last', !aged && cmpNoAging(last) ? '熟成なし' : `${aged ? '熟成' : '終了'} ${fmtSec(end)}`));
+    box.appendChild(cmpEl('div', 'cmp-last', `${aged ? '熟成' : '終了'} ${fmtSec(end)}`));
     return box;
   }
 
@@ -2227,8 +2228,9 @@
         const range = (from, to) => g.length > 1 ? `${fmtSec(from)}〜${fmtSec(to)}` : fmtSec(to);
         const rotation = range(a.time, z.time);
         const aged = a.aging === null ? null : `熟成 ${range(a.aging, z.aging)}`;
-        const main = cmpNoAging(a) ? '熟成なし' : cmpAging === 'only' && aged ? aged : rotation;
+        const main = cmpAging === 'only' && aged ? aged : rotation;
         box.appendChild(cmpEl('div', 'sum-time', main));
+        if (cmpNoAging(a)) box.appendChild(cmpEl('div', 'sum-info', '熟成なし'));
         if (cmpAging === 'both' && aged) box.appendChild(cmpEl('div', 'sum-aged', aged));
         box.appendChild(cmpEl('div', 'sum-info', a.bags !== null ? `${g.length}回・${g.length * a.bags}袋` : `${g.length}${a.unit}`));
         const adj = g.reduce((sum, it) => sum + it.adj, 0);
