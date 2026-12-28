@@ -769,7 +769,9 @@
     .adj-plus .cmp-adj  { background: #15803d; }
     .adj-minus .cmp-adj { background: #c0392b; }
     .cmp-sum { display: flex; align-items: flex-start; gap: 4px; padding: 0 4px 8px; width: max-content; min-width: 100%; }
-    .sum-axis { position: sticky; left: 0; z-index: 3; background: #eef1f7; width: calc(46px * var(--inv, 1)); flex-shrink: 0; margin-top: 90px; align-self: stretch; }
+    .sum-side { position: sticky; left: 0; z-index: 3; background: #eef1f7; width: calc(46px * var(--inv, 1)); flex-shrink: 0; align-self: stretch; }
+    .sum-corner { position: sticky; top: 0; z-index: 1; height: 90px; display: flex; align-items: center; justify-content: center; background: #dde6f8; color: #1a56db; font-size: calc(12px * var(--inv, 1)); font-weight: 700; border-radius: 6px 0 0 6px; }
+    .sum-axis { position: relative; }
     .sum-tick { position: absolute; left: 0; transform: translateY(-50%); font-size: calc(14px * var(--inv, 1)); font-weight: 800; color: #223; }
     .sum-col { flex: 1 0 134px; max-width: 200px; background: white; border-radius: 6px; }
     .sum-head { height: 90px; text-align: center; background: #dde6f8; color: #1a56db; border-radius: 6px 6px 0 0; overflow: hidden; position: sticky; top: 0; z-index: 2; }
@@ -2104,8 +2106,12 @@
     const scale = height / Math.max(1, to - from); // 1秒あたりの高さ
     const y = t => (t - from) * scale;
 
+    // 左の列: 上の角は「時間」、その下に目盛り
+    const side = cmpEl('div', 'sum-side');
+    side.appendChild(cmpEl('div', 'sum-corner', '時間'));
     const axis = cmpEl('div', 'sum-axis');
-    board.appendChild(axis);
+    side.appendChild(axis);
+    board.appendChild(side);
     let bottom = height;
 
     cols.forEach((c, col_no) => {
@@ -2170,6 +2176,7 @@
       for (let t = Math.ceil(from / step) * step; t <= to; t += step) {
         const tick = cmpEl('div', 'sum-tick', fmtSec(t));
         tick.style.top = `${y(t)}px`;
+        if (y(t) < 10) tick.style.transform = 'none'; // 一番上の目盛りが角に隠れないように
         axis.appendChild(tick);
       }
     };
