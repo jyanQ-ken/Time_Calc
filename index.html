@@ -870,7 +870,7 @@
     .sum-name { font-size: 17px; font-weight: 800; }
     .sum-time { font-size: 13px; font-weight: 700; white-space: nowrap; }
     .sum-info { font-size: 11px; font-weight: 700; color: #333; }
-    .sum-box.kind-zen .sum-name, .sum-box.kind-zen .sum-time, .sum-box.kind-zen .sum-info { background: rgba(255,255,255,0.82); border-radius: 4px; }
+    .sum-box.kind-zen { background: #d9b48a; }
   </style>
 </head>
 <body>
@@ -963,10 +963,10 @@
       <button id="cmpModeTime" onclick="setCompareMode('time')">時間でそろえる</button>
     </div>
     <div class="cmp-group" id="cmpAgingGroup">
-      <span>熟成</span>
-      <button id="cmpAging-both" onclick="setCompareAging('both')">両方</button>
-      <button id="cmpAging-only" onclick="setCompareAging('only')">熟成だけ</button>
-      <button id="cmpAging-none" onclick="setCompareAging('none')">熟成なし</button>
+      <span>表示切替</span>
+      <button id="cmpAging-none" onclick="setCompareAging('none')">回転時間のみ</button>
+      <button id="cmpAging-only" onclick="setCompareAging('only')">熟成時間のみ</button>
+      <button id="cmpAging-both" onclick="setCompareAging('both')">両方表示</button>
     </div>
     <div class="cmp-group">
       <button onclick="zoomCompare(cmpZoom / 1.25)">－</button>
