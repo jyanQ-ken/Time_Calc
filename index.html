@@ -1200,22 +1200,26 @@
     return label;
   }
 
-  function clearAll() {
+  // keepStart: 開始時刻はそのまま残す
+  function clearAll(keepStart) {
     for (let i = 0; i < SECTION_COUNT; i++) {
       data[i] = emptyRow();
       document.getElementById(`min-${i}`).value = '';
       document.getElementById(`sec-${i}`).value = '';
       document.getElementById(`cnt-${i}`).value = '';
     }
-    document.getElementById('startH').value = '07';
-    document.getElementById('startM').value = '00';
+    if (!keepStart) {
+      document.getElementById('startH').value = '07';
+      document.getElementById('startM').value = '00';
+    }
     recalc();
   }
 
   function resetAll() {
+    if (!confirm('この果物の入力を消しますか?\n(開始時刻は残ります)')) return;
     takeBackup('リセット前');
-    clearAll();
-    slots[activeSlotIndex] = null;
+    clearAll(true);
+    slots[activeSlotIndex] = getCurrentState(); // 開始時刻を覚えておく
     persistSlots();
     renderSlotBar();
   }
@@ -1437,10 +1441,15 @@
   }
 
   function autoSave() {
-    const wasEmpty = !slots[activeSlotIndex];
+    const was = hasInput(slots[activeSlotIndex]);
     slots[activeSlotIndex] = getCurrentState();
     persistSlots();
-    if (wasEmpty) renderSlotBar();
+    if (was !== hasInput(slots[activeSlotIndex])) renderSlotBar();
+  }
+
+  // 開始時刻だけを覚えている果物は「空」として扱う
+  function hasInput(state) {
+    return !!state && Object.values(state.data || {}).some(d => d && (d.min || d.sec || d.cnt || d.nameId));
   }
 
   function renderSlotBar() {
@@ -1449,8 +1458,9 @@
     SLOT_FRUITS.forEach((fruit, idx) => {
       const btn = document.createElement('button');
       const name = slotNames[idx] || '';
-      btn.className = 'slot-btn' + (slots[idx] ? ' has-data' : '') + (name ? ' has-name' : '') + (activeSlotIndex === idx ? ' active-slot' : '');
-      const statusText = name ? name : (slots[idx] ? '保存済' : '空');
+      const filled = hasInput(slots[idx]);
+      btn.className = 'slot-btn' + (filled ? ' has-data' : '') + (name ? ' has-name' : '') + (activeSlotIndex === idx ? ' active-slot' : '');
+      const statusText = name ? name : (filled ? '保存済' : '空');
       btn.innerHTML = `<span class="slot-icon">${fruit}</span><span class="slot-status"></span>`;
       btn.querySelector('.slot-status').textContent = statusText;
       // タップ:スロット切替
