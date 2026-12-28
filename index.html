@@ -1250,6 +1250,11 @@
   };
   function getLabel(el) {
     if (FIELD_LABELS[el.id]) return FIELD_LABELS[el.id];
+    const adj = el.id.match(/^row-adj-(\d+)-(\d+)$/);
+    if (adj) {
+      const named = findName(data[adj[1]].nameId);
+      return `${named ? named.name + ' ' : ''}${secLabel(Number(adj[1]))}−${adj[2]}回目  調整(分)`;
+    }
     const m = el.id.match(/^(\w+?)-(\d+)$/);
     if (!m) return '';
     const sec = secLabel(parseInt(m[2]));
