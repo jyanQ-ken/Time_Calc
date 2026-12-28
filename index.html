@@ -211,65 +211,6 @@
     .end-cell .time-cell-val { color: #d63031; }
     .end-cell .dur-text { font-size: 14px; color: #666; font-weight: 600; margin-top: 4px; }
 
-    /* ── 調整列 ── */
-    .adj-cell {
-      padding: 6px 5px;
-      background: #f9faf8;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-    }
-    .adj-label { font-size: 12px; color: #444; font-weight: 600; }
-    .adj-controls { display: flex; align-items: center; gap: 2px; }
-    .adj-btn {
-      width: 20px; height: 20px;
-      border-radius: 4px;
-      border: none;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    .adj-btn.minus { background: #fde8e8; color: #c0392b; }
-    .adj-btn.minus:hover { background: #fac5c5; }
-    .adj-btn.plus  { background: #e8f4e8; color: #27ae60; }
-    .adj-btn.plus:hover  { background: #c5e8c5; }
-
-    .adj-inputs {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
-    .adj-input-row {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-    }
-    .adj-num-input {
-      width: 47px;
-      font-size: 14px;
-      font-weight: 700;
-      text-align: center;
-      border: 1.5px solid #dde1ea;
-      border-radius: 5px;
-      padding: 3px 2px;
-      background: white;
-      color: #333;
-    }
-    .adj-num-input:focus { outline: none; border-color: #555; }
-    .adj-inputs-sep { font-size: 10px; color: #666; }
-    .adj-inputs-label { font-size: 11px; color: #555; font-weight: 600; }
-
-    .adj-cell.has-adj-pos { background: #f0fff4; }
-    .adj-cell.has-adj-neg { background: #fff5f5; }
-    .adj-result { font-size: 11px; font-weight: 700; color: #555; }
-    .adj-result.pos { color: #27ae60; }
-    .adj-result.neg { color: #c0392b; }
-
     /* ── 縦タイムライン ── */
     .timeline-row {
       display: none;
@@ -381,7 +322,7 @@
       bottom: 0; left: 0; right: 0;
       background: #1e2433;
       border-radius: 18px 18px 0 0;
-      padding: 12px 16px 24px;
+      padding: 8px 12px 12px;
       box-shadow: 0 -4px 24px rgba(0,0,0,0.35);
       z-index: 701;
       transform: translateY(100%);
@@ -393,7 +334,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       padding: 0 4px;
     }
     .numpad-field-label {
@@ -402,7 +343,7 @@
       font-weight: 600;
     }
     .numpad-display {
-      font-size: 32px;
+      font-size: 26px;
       font-weight: 700;
       color: white;
       letter-spacing: 2px;
@@ -411,7 +352,7 @@
     }
     .numpad-display .cursor {
       display: inline-block;
-      width: 2px; height: 32px;
+      width: 2px; height: 26px;
       background: #4a90e2;
       vertical-align: middle;
       margin-left: 2px;
@@ -430,7 +371,7 @@
     .numpad-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      gap: 6px;
       max-width: 460px;
       margin: 0 auto;
     }
@@ -439,9 +380,9 @@
       color: white;
       border: none;
       border-radius: 10px;
-      font-size: 26px;
+      font-size: 23px;
       font-weight: 600;
-      padding: 14px 0;
+      padding: 9px 0;
       cursor: pointer;
       text-align: center;
       transition: background 0.1s, transform 0.08s;
@@ -449,7 +390,7 @@
       user-select: none;
     }
     .nk:active { background: #3d4f72; transform: scale(0.95); }
-    .nk.zero { grid-column: span 1; }
+    .nk.zero, .nk.ok { grid-column: span 2; }
     .nk.del  { background: #3a2a2a; color: #ff7070; font-size: 22px; }
     .nk.del:active { background: #5a3030; }
     .nk.sign { background: #2a3a2a; color: #66cc88; font-size: 22px; font-weight: 700; }
@@ -458,13 +399,6 @@
     .nk.ok   { background: #1a56db; color: white; font-size: 20px; font-weight: 700; }
     .nk.ok:active { background: #1244b0; }
 
-    /* テンキーは低めにして、入力中の欄が見える場所を広くする */
-    #numpad { padding: 8px 12px 12px; }
-    .numpad-header { margin-bottom: 6px; }
-    .numpad-display { font-size: 26px; }
-    .numpad-display .cursor { height: 26px; }
-    .numpad-grid { gap: 6px; }
-    .nk { padding: 9px 0; font-size: 23px; }
     /* 横向き: テンキーを右下に寄せ、表は左側で見る */
     @media (orientation: landscape) and (min-width: 700px) {
       #numpad { left: auto; width: 290px; border-radius: 18px 0 0 0; }
@@ -572,47 +506,6 @@
     .slot-btn.has-name.active-slot .slot-icon { font-size: 24px; }
     .slot-btn.has-name.active-slot .slot-status { font-size: 17px; }
 
-    /* 削除確認トースト */
-    #slotToast {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) scale(0.9);
-      background: #1e2433;
-      color: white;
-      border-radius: 16px;
-      padding: 20px 24px;
-      z-index: 600;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-      min-width: 220px;
-    }
-    #slotToast.open { display: flex; transform: translate(-50%, -50%) scale(1); }
-    #slotToast .toast-icon { font-size: 36px; }
-    #slotToast .toast-msg { font-size: 14px; font-weight: 600; text-align: center; }
-    #slotToast .toast-btns { display: flex; gap: 10px; }
-    #slotToast .toast-btn {
-      padding: 8px 20px;
-      border-radius: 8px;
-      border: none;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    #slotToast .toast-btn.cancel { background: #444; color: white; }
-    #slotToast .toast-btn.danger { background: #c0392b; color: white; }
-    #slotOverlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 590;
-      background: rgba(0,0,0,0.4);
-    }
-    #slotOverlay.open { display: block; }
-
     /* スロット名編集モーダル */
     #nameOverlay {
       display: none; position: fixed; inset: 0; z-index: 620; background: rgba(0,0,0,0.5);
@@ -636,12 +529,6 @@
     }
     #nameInput::placeholder { color: rgba(255,255,255,0.3); }
     #nameInput:focus { outline: none; border-color: rgba(255,255,255,0.7); }
-    .slot-btn .slot-name {
-      font-size: 11px; font-weight: 700; color: white;
-      max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      text-align: center;
-    }
-
     /* ── 行ごと時間調整 ── */
     .row-adj-input { display: none; }
     .row-adj-btn {
@@ -652,35 +539,10 @@
     }
     .row-adj-btn.pos { border-color: #27ae60; color: #27ae60; background: #f0fff4; }
     .row-adj-btn.neg { border-color: #c0392b; color: #c0392b; background: #fff5f5; }
-    .row-adj-btn.active { box-shadow: 0 0 0 2px rgba(26,86,219,0.3); }
-    .row-adj-label { font-size: 11px; color: #666; flex-shrink: 0; }
 
-    /* ── 袋数セレクター ── */
-    .bag-select {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      color: rgba(255,255,255,0.8);
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .bag-btn {
-      background: rgba(255,255,255,0.15);
-      border: 1.5px solid rgba(255,255,255,0.3);
-      color: white;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 4px 10px;
-      cursor: pointer;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .bag-btn.active { background: white; color: #1a56db; border-color: white; }
     .cnt-mult { position: absolute; top: 100%; left: 0; right: 0; text-align: center; font-size: 12px; color: #222; font-weight: 700; white-space: nowrap; }
     .tl-bag-num { font-size: 11px; font-weight: 700; color: #222; margin-left: 8px; white-space: nowrap; }
-
+    .tl-aging { font-size: 12px; font-weight: 700; color: #c05800; background: #ffe5b0; border-radius: 5px; padding: 2px 6px; white-space: nowrap; }
 
     /* リセット確認トースト */
     #resetToast {
@@ -974,17 +836,6 @@
   </div>
 </div>
 
-<!-- スロット削除確認 -->
-<div id="slotOverlay" onclick="closeSlotToast()"></div>
-<div id="slotToast">
-  <div class="toast-icon" id="toastIcon"></div>
-  <div class="toast-msg" id="toastMsg"></div>
-  <div class="toast-btns">
-    <button class="toast-btn cancel" onclick="closeSlotToast()">キャンセル</button>
-    <button class="toast-btn danger" id="toastConfirmBtn">削除</button>
-  </div>
-</div>
-
 <div id="scrollContainer">
   <div class="container" id="sectionsContainer"></div>
 </div>
@@ -1055,16 +906,15 @@
     <button class="nk" onclick="nkPress('2')">2</button>
     <button class="nk" onclick="nkPress('3')">3</button>
     <button class="nk sign" onclick="nkSign()">±</button>
-    <button class="nk zero" onclick="nkPress('0')" style="grid-column:span 2">0</button>
-    <button class="nk ok" onclick="closeNumpad()" style="grid-column:span 2">決定</button>
+    <button class="nk zero" onclick="nkPress('0')">0</button>
+    <button class="nk ok" onclick="closeNumpad()">決定</button>
   </div>
 </div>
 
 <script>
   const SECTION_COUNT = 50;
-  const data = Array.from({ length: SECTION_COUNT }, () =>
-    ({ min: '', sec: '', cnt: '', adjM: 0, rowAdj: {} })
-  );
+  const emptyRow = () => ({ min: '', sec: '', cnt: '', rowAdj: {} });
+  const data = Array.from({ length: SECTION_COUNT }, emptyRow);
 
   // スロット変数を先に宣言(recalc→autoSave から参照されるため)
   const SLOT_FRUITS = ['🍎','🍊','🍋','🍇','🍓','🍑','🍒','🍍','🥝','🥥','🥦','🥕','🌽','🍅','🥬','🧄','🥔','🍆','🌶️','🥐'];
@@ -1193,103 +1043,107 @@
     // recalcはcloseNumpad側で実行(DOM再構築でアクティブ入力が消えるのを防ぐ)
   }
 
+  // 全セクションの時刻を計算する(秒単位)。入力画面と比較画面の両方がこれを使う
+  function calcSections(rows, startSec) {
+    let cur = startSec;
+    let totalRep = 0;
+    let totalBags = 0;
+    return Array.from({ length: SECTION_COUNT }, (_, i) => {
+      const d = rows[i] || emptyRow();
+      const named = findName(d.nameId);
+      const bags = named ? named.bags : 1;
+      const agingMin = named ? named.aging : 0;
+      const min = parseFloat(d.min);
+      const sec = parseFloat(d.sec);
+      const cnt = parseFloat(d.cnt);
+      const s = { i, named, bags, start: cur, filled: false, cnt: 0, reps: [], repBefore: totalRep, bagsBefore: totalBags };
+      if ((isNaN(min) && isNaN(sec)) || isNaN(cnt)) return s;
+
+      const perRep = (isNaN(min) ? 0 : min * 60) + (isNaN(sec) ? 0 : sec);
+      let adjSum = 0;
+      for (let r = 1; r <= cnt; r++) {
+        const adj = (d.rowAdj || {})[r] || 0; // 回ごとの調整(分)
+        adjSum += adj * 60;
+        const time = cur + perRep * r + adjSum;
+        s.reps.push({ r, adj, time, aging: agingMin > 0 ? time + agingMin * 60 : null });
+      }
+      s.filled = true;
+      s.cnt = cnt;
+      s.dur = perRep * cnt + adjSum;
+      s.end = cur + s.dur;
+      cur = s.end;
+      totalRep += cnt;
+      totalBags += cnt * bags;
+      return s;
+    });
+  }
+
+  // 1回ぶんの表示
+  function timelineItem(s, rep) {
+    const { r, adj, time, aging } = rep;
+    const isLast = r === s.cnt;
+    const cumRep = s.repBefore + r;
+    const cumBags = s.bagsBefore + r * s.bags;
+    const bagDisp = s.bags > 1 ? `<span class="tl-bag-num">${r * s.bags}袋</span>` : '';
+    const cumDisp = isLast && cumBags !== cumRep
+      ? `<span class="tl-bag-num" style="margin-left:auto;padding-left:10px;">累計${cumBags}袋</span>`
+      : '';
+    const agingDisp = aging !== null ? `<span class="tl-aging">熟成 ${fmtSec(aging)}</span>` : '';
+    const sign = adj > 0 ? ' pos' : adj < 0 ? ' neg' : '';
+    const adjText = adj !== 0 ? `${adj > 0 ? '+' : ''}${adj}分` : '調整';
+    const item = document.createElement('div');
+    item.className = 'tl-item' + (isLast ? ' is-end' : '');
+    item.innerHTML = `
+      <div class="tl-cum">${cumRep}</div>
+      <div class="tl-bubble">
+        <div class="tl-rep">${secLabel(s.i)}−${r}回目</div>
+        <div class="tl-time">${fmtSec(time)}</div>
+        ${agingDisp}
+        <input type="number" class="row-adj-input" id="row-adj-${s.i}-${r}" value="${adj}" oninput="rowAdjChange(${s.i},${r})">
+        <button class="row-adj-btn${sign}" onclick="openNumpad(document.getElementById('row-adj-${s.i}-${r}'))">${adjText}</button>
+        ${bagDisp}
+        ${cumDisp}
+      </div>`;
+    return item;
+  }
+
   function recalc() {
     const h0 = parseInt(document.getElementById('startH').value) || 0;
     const m0 = parseInt(document.getElementById('startM').value) || 0;
-    let cur = h0 * 3600 + m0 * 60; // 秒単位で管理
 
     let totalSecs = 0;
     let totalRep = 0;
     let totalBags = 0;
     let lastEndSec = null;
 
-    for (let i = 0; i < SECTION_COUNT; i++) {
-      const card      = document.getElementById(`card-${i}`);
-      const startEl   = document.getElementById(`start-${i}`);
-      const endEl     = document.getElementById(`end-${i}`);
-      const durEl     = document.getElementById(`dur-${i}`);
-      const tlRow     = document.getElementById(`tl-${i}`);
+    calcSections(data, h0 * 3600 + m0 * 60).forEach(s => {
+      const i = s.i;
+      const startEl = document.getElementById(`start-${i}`);
+      const endEl = document.getElementById(`end-${i}`);
+      const tlRow = document.getElementById(`tl-${i}`);
+      renderSectionName(i, s.named);
 
-      const named = findName(data[i].nameId);
-      const bags = named ? named.bags : 1;
-      const agingMin = named ? named.aging : 0;
-      renderSectionName(i, named);
-
-      const minVal = parseFloat(data[i].min);
-      const secVal = parseFloat(data[i].sec);
-      const cntVal = parseFloat(data[i].cnt);
-      const hasMin = data[i].min !== '' && !isNaN(minVal);
-      const hasSec = data[i].sec !== '' && !isNaN(secVal);
-      const hasCnt = data[i].cnt !== '' && !isNaN(cntVal);
-      const hasAny = hasMin || hasSec;
-
-      startEl.textContent = fmtSec(cur);
+      startEl.textContent = fmtSec(s.start);
       startEl.classList.remove('empty');
+      endEl.textContent = s.filled ? fmtSec(s.end) : '--:--';
+      endEl.classList.toggle('empty', !s.filled);
+      document.getElementById(`dur-${i}`).textContent = s.filled ? fmtDur(s.dur) : '';
+      document.getElementById(`card-${i}`).classList.toggle('has-value', s.filled);
+      document.getElementById(`cnt-mult-${i}`).textContent = s.filled && s.bags > 1 ? `→${s.cnt * s.bags}袋` : '';
 
-      if (hasAny && hasCnt) {
-        const perRep = (hasMin ? minVal * 60 : 0) + (hasSec ? secVal : 0);
-        const totalDur = perRep * cntVal;
+      tlRow.textContent = '';
+      s.reps.forEach(rep => {
+        tlRow.appendChild(timelineItem(s, rep));
+        attachNumpad(document.getElementById(`row-adj-${i}-${rep.r}`));
+      });
 
-        card.classList.add('has-value');
-
-        tlRow.innerHTML = '';
-        let cumRowAdj = 0;
-        for (let r = 1; r <= cntVal; r++) {
-          const isLast = r === cntVal;
-          cumRowAdj += (data[i].rowAdj[r] || 0) * 60;
-          const t = cur + perRep * r + cumRowAdj;
-          const item = document.createElement('div');
-          item.className = 'tl-item' + (isLast ? ' is-end' : '');
-
-          const cumRep = totalRep + r;
-          const cumBags = totalBags + r * bags;
-          const bagDisp = bags > 1
-            ? `<span class="tl-bag-num">${r * bags}袋</span>`
-            : '';
-          const cumDisp = isLast && cumBags !== cumRep
-            ? `<span class="tl-bag-num" style="margin-left:auto;padding-left:10px;">累計${cumBags}袋</span>`
-            : '';
-          const rowAdjVal = data[i].rowAdj[r] || 0;
-          const agingDisp = agingMin > 0
-            ? `<span style="font-size:12px;font-weight:700;color:#c05800;background:#ffe5b0;border-radius:5px;padding:2px 6px;white-space:nowrap;">熟成 ${fmtSec(t + agingMin * 60)}</span>`
-            : '';
-          item.innerHTML = `
-            <div class="tl-cum">${cumRep}</div>
-            <div class="tl-bubble">
-              <div class="tl-rep">${secLabel(i)}−${r}回目</div>
-              <div class="tl-time">${fmtSec(t)}</div>
-              ${agingDisp}
-              <input type="number" class="row-adj-input" id="row-adj-${i}-${r}" value="${rowAdjVal}" oninput="rowAdjChange(${i},${r})">
-              <button class="row-adj-btn${rowAdjVal>0?' pos':rowAdjVal<0?' neg':''}" onclick="openNumpad(document.getElementById('row-adj-${i}-${r}'))">${rowAdjVal>0?'+':''}${rowAdjVal !== 0 ? rowAdjVal+'分' : '調整'}</button>
-              ${bagDisp}
-              ${cumDisp}
-            </div>`;
-          tlRow.appendChild(item);
-          attachNumpad(document.getElementById(`row-adj-${i}-${r}`));
-        }
-
-        const multEl = document.getElementById(`cnt-mult-${i}`);
-        if (multEl) multEl.textContent = bags > 1 ? `→${cntVal * bags}袋` : '';
-
-        // 終了と所要時間は、回ごとの調整を含める(次の欄の開始と合わせる)
-        lastEndSec = cur + totalDur + cumRowAdj;
-        endEl.textContent = fmtSec(lastEndSec);
-        endEl.classList.remove('empty');
-        durEl.textContent = fmtDur(totalDur + cumRowAdj);
-        cur += totalDur + cumRowAdj;
-        totalSecs += totalDur + cumRowAdj;
-        totalRep += cntVal;
-        totalBags += cntVal * bags;
-      } else {
-        endEl.textContent = '--:--';
-        endEl.classList.add('empty');
-        durEl.textContent = '';
-        card.classList.remove('has-value');
-        tlRow.innerHTML = '';
-        const multElClear = document.getElementById(`cnt-mult-${i}`);
-        if (multElClear) multElClear.textContent = '';
+      if (s.filled) {
+        lastEndSec = s.end;
+        totalSecs += s.dur;
+        totalRep += s.cnt;
+        totalBags += s.cnt * s.bags;
       }
-    }
+    });
 
     document.getElementById('totalVal').textContent =
       totalSecs > 0 ? fmtDur(totalSecs) : '―';
@@ -1348,7 +1202,7 @@
 
   function clearAll() {
     for (let i = 0; i < SECTION_COUNT; i++) {
-      data[i] = { min: '', sec: '', cnt: '', adjM: 0, rowAdj: {} };
+      data[i] = emptyRow();
       document.getElementById(`min-${i}`).value = '';
       document.getElementById(`sec-${i}`).value = '';
       document.getElementById(`cnt-${i}`).value = '';
@@ -1361,11 +1215,9 @@
   function resetAll() {
     takeBackup('リセット前');
     clearAll();
-    if (activeSlotIndex !== null) {
-      slots[activeSlotIndex] = null;
-      persistSlots();
-      renderSlotBar();
-    }
+    slots[activeSlotIndex] = null;
+    persistSlots();
+    renderSlotBar();
   }
 
   function openResetToast() {
@@ -1382,7 +1234,6 @@
     slots = Array(SLOT_COUNT).fill(null);
     persistSlots();
     clearAll();
-    recalc();
     renderSlotBar();
   }
 
@@ -1395,14 +1246,14 @@
 
   // ラベル定義(input id → 表示名)
   const FIELD_LABELS = {
-    startH: '開始 時', startM: '開始 分', startS: '開始 秒'
+    startH: '開始 時', startM: '開始 分'
   };
   function getLabel(el) {
     if (FIELD_LABELS[el.id]) return FIELD_LABELS[el.id];
     const m = el.id.match(/^(\w+?)-(\d+)$/);
     if (!m) return '';
     const sec = secLabel(parseInt(m[2]));
-    const names = { min:'分', sec:'秒', cnt:'回数', adjM:'調整(分)', adjS:'調整(秒)' };
+    const names = { min:'分', sec:'秒', cnt:'回数' };
     const named = findName(data[parseInt(m[2])].nameId);
     return `${named ? named.name : `セクション ${sec}`}  ${names[m[1]] || m[1]}`;
   }
@@ -1446,7 +1297,6 @@
     document.getElementById('numpadLabel').textContent = getLabel(el);
     document.getElementById('numpadOverlay').classList.add('open');
     document.getElementById('numpad').classList.add('open');
-    document.body.classList.add('numpad-open');
     // フォーカスを外してデバイスキーボードを防ぐ
     el.blur();
     layoutNumpad();
@@ -1475,7 +1325,6 @@
     }
     document.getElementById('numpadOverlay').classList.remove('open');
     document.getElementById('numpad').classList.remove('open');
-    document.body.classList.remove('numpad-open');
     layoutNumpad();
   }
 
@@ -1563,7 +1412,7 @@
     document.getElementById('startH').value = String(savedStartH(state)).padStart(2, '0');
     document.getElementById('startM').value = String(parseInt(state.startM) || 0).padStart(2, '0');
     for (let i = 0; i < SECTION_COUNT; i++) {
-      const d = state.data[i] || { min: '', sec: '', cnt: '', adjM: 0, rowAdj: {} };
+      const d = state.data[i] || emptyRow();
       data[i] = { ...d, rowAdj: { ...(d.rowAdj || {}) } };
       document.getElementById(`min-${i}`).value = d.min;
       document.getElementById(`sec-${i}`).value = d.sec;
@@ -1583,7 +1432,6 @@
   }
 
   function autoSave() {
-    if (activeSlotIndex === null) return;
     const wasEmpty = !slots[activeSlotIndex];
     slots[activeSlotIndex] = getCurrentState();
     persistSlots();
@@ -1642,29 +1490,7 @@
     renderSlotBar();
   }
 
-  // 削除確認トースト
-  let pendingDeleteIdx = null;
-  function showDeleteConfirm(idx, fruit) {
-    pendingDeleteIdx = idx;
-    document.getElementById('toastIcon').textContent = fruit;
-    document.getElementById('toastMsg').textContent = 'このスロットを削除しますか?';
-    document.getElementById('toastConfirmBtn').onclick = () => {
-      slots[pendingDeleteIdx] = null;
-      persistSlots();
-      if (activeSlotIndex === pendingDeleteIdx) activeSlotIndex = null;
-      closeSlotToast();
-      renderSlotBar();
-    };
-    document.getElementById('slotOverlay').classList.add('open');
-    document.getElementById('slotToast').classList.add('open');
-  }
-  function closeSlotToast() {
-    document.getElementById('slotOverlay').classList.remove('open');
-    document.getElementById('slotToast').classList.remove('open');
-    pendingDeleteIdx = null;
-  }
-
-function scrollSlots(dir) {
+  function scrollSlots(dir) {
     document.getElementById('slotBar').scrollBy({ left: dir * 200, behavior: 'smooth' });
   }
 
@@ -1878,7 +1704,7 @@ function scrollSlots(dir) {
       d = d || {};
       const rowAdj = {};
       Object.entries(d.rowAdj || {}).forEach(([k, v]) => { if (parseInt(v)) rowAdj[parseInt(k)] = parseInt(v); });
-      const row = { min: text(d.min), sec: text(d.sec), cnt: text(d.cnt), adjM: 0, rowAdj };
+      const row = { min: text(d.min), sec: text(d.sec), cnt: text(d.cnt), rowAdj };
       if (typeof d.nameId === 'string') row.nameId = d.nameId;
       return row;
     };
@@ -1904,7 +1730,7 @@ function scrollSlots(dir) {
     persistNameList();
     persistSlots();
     persistSlotNames();
-    slotTap(activeSlotIndex === null ? 0 : activeSlotIndex);
+    slotTap(activeSlotIndex);
     renderNameSheet();
     alert('戻しました。');
   }
@@ -1971,7 +1797,7 @@ function scrollSlots(dir) {
     if (v && ['both', 'only', 'none'].includes(v.aging)) cmpAging = v.aging;
   } catch {}
 
-  // 1つの果物の全回を計算する(recalcと同じ計算式)
+  // 1つの果物の全回を、比較画面で使う形にする
   function slotItems(idx) {
     const state = slots[idx];
     if (!state || !state.data) return null;
@@ -1979,46 +1805,17 @@ function scrollSlots(dir) {
     const h0 = idx === activeSlotIndex ? (parseInt(state.startH) || 0) : savedStartH(state);
     const m0 = parseInt(state.startM) || 0;
     const start = h0 * 3600 + m0 * 60;
-    let cur = start;
-    let totalRep = 0;
-    let totalBags = 0;
     const items = [];
-
-    for (let i = 0; i < SECTION_COUNT; i++) {
-      const d = state.data[i];
-      if (!d) continue;
-      const minVal = parseFloat(d.min);
-      const secVal = parseFloat(d.sec);
-      const cntVal = parseFloat(d.cnt);
-      const hasMin = !isNaN(minVal);
-      const hasSec = !isNaN(secVal);
-      if (!(hasMin || hasSec) || isNaN(cntVal)) continue;
-
-      const perRep = (hasMin ? minVal * 60 : 0) + (hasSec ? secVal : 0);
-      const named = findName(d.nameId);
-      const bags = named ? named.bags : 1;
-      const agingMin = named ? named.aging : 0;
-      let cumRowAdj = 0;
-      for (let r = 1; r <= cntVal; r++) {
-        cumRowAdj += ((d.rowAdj || {})[r] || 0) * 60;
-        const time = cur + perRep * r + cumRowAdj;
-        items.push({
-          no: totalRep + r,
-          sec: i,
-          rep: r,
-          first: !items.length || items[items.length - 1].sec !== i,
-          time,
-          aging: agingMin > 0 ? time + agingMin * 60 : null,
-          bags: totalBags + r * bags !== totalRep + r ? totalBags + r * bags : null,
-          named,
-          secStart: cur,
-          adj: (d.rowAdj || {})[r] || 0
-        });
-      }
-      cur += perRep * cntVal + cumRowAdj;
-      totalRep += cntVal;
-      totalBags += cntVal * bags;
-    }
+    calcSections(state.data, start).forEach(s => s.reps.forEach(({ r, adj, time, aging }) => {
+      const no = s.repBefore + r;
+      const bagTotal = s.bagsBefore + r * s.bags;
+      items.push({
+        no, sec: s.i, rep: r, first: r === 1, time, aging, adj,
+        bags: bagTotal !== no ? bagTotal : null,
+        named: s.named,
+        secStart: s.start
+      });
+    }));
     return { idx, start, items };
   }
 
