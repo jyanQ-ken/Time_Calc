@@ -758,6 +758,7 @@
     .cmp-item.kind-iro .cmp-name-tag { display: block; background: #ffe34d; }
     .cmp-name-tag { display: inline-block; font-size: 18px; font-weight: 700; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0 5px; }
     .cmp-item.named .cmp-info { background: rgba(255,255,255,0.75); border-radius: 4px; }
+    .cmp-item.named .cmp-sub { background: rgba(255,255,255,0.75); border-radius: 4px; color: #222; }
     .cmp-item.named .cmp-time { background: rgba(255,255,255,0.75); border-radius: 4px; }
     .cmp-adj { font-size: 16px; font-weight: 800; color: white; border-radius: 5px; padding: 1px 4px; margin-top: 3px; }
     .cmp-item.adj-plus  { outline: 3px solid #15803d; outline-offset: -3px; }
@@ -1857,7 +1858,8 @@
       const bagTotal = s.bagsBefore + r * s.bags;
       items.push({
         no, sec: s.i, rep: r, first: r === 1, time, aging, adj,
-        bags: bagTotal !== no ? bagTotal : null,
+        bags: s.named ? s.bags : null, // この回の袋数(名前のない欄は出さない)
+        bagTotal,
         named: s.named,
         secStart: s.start
       });
@@ -1947,7 +1949,7 @@
       info.appendChild(cmpEl('span', 'cmp-badge', secLabel(it.sec)));
       info.appendChild(document.createTextNode(`${it.rep}回目`));
       box.appendChild(info);
-      if (it.bags !== null) box.appendChild(cmpEl('div', 'cmp-sub', `累計${it.bags}袋`));
+      if (it.bags !== null) box.appendChild(cmpEl('div', 'cmp-sub', `${it.bags}袋 累計${it.bagTotal}袋`));
       if (cmpAging === 'both' && it.aging !== null) box.appendChild(cmpEl('div', 'cmp-aging', `熟成 ${fmtSec(it.aging)}`));
       // 時間を調整した回は、ひと目で分かるようにする
       if (it.adj) {
@@ -2086,7 +2088,7 @@
           : g.length > 1 ? `熟${fmtSec(a.aging)}〜${fmtSec(z.aging)}` : `熟${fmtSec(z.aging)}`;
         box.appendChild(cmpEl('div', 'sum-time', cmpAging === 'only' && aged ? aged : rotation));
         if (cmpAging === 'both' && aged) box.appendChild(cmpEl('div', 'sum-aged', aged));
-        box.appendChild(cmpEl('div', 'sum-info', `${g.length}回`));
+        box.appendChild(cmpEl('div', 'sum-info', a.bags !== null ? `${g.length}回・${g.length * a.bags}袋` : `${g.length}回`));
         const adj = g.reduce((sum, it) => sum + it.adj, 0);
         if (g.some(it => it.adj)) box.appendChild(cmpEl('div', 'sum-info', `調整 ${adj < 0 ? '−' : '+'}${Math.abs(adj)}分`));
         body.appendChild(box);
