@@ -265,12 +265,6 @@
     .tl-item.is-end .tl-bubble { border-color: #f0a0a0; background: #fff8f8; }
     .tl-item.is-end .tl-rep { color: #996666; }
 
-    .tl-adj-badge {
-      font-size: 11px; font-weight: 700;
-      padding: 2px 7px; border-radius: 10px;
-    }
-    .tl-adj-badge.pos { background: #e8f4e8; color: #27ae60; }
-    .tl-adj-badge.neg { background: #fde8e8; color: #c0392b; }
 
     /* 幅の狭いタブレット: 時刻の列を詰めて入力欄を広くする */
     @media (max-width: 760px) {
@@ -825,8 +819,8 @@
       <div class="mode-area">
         <div class="info-switch work">
           <span><span id="infoFruit"></span> 作業</span>
-          <button id="work-neri" onclick="setInfoMode(neriView)">練り</button>
-          <button id="work-roll" onclick="setInfoMode('roll')">ロール</button>
+          <button id="work-neri" onclick="switchWork(false)">練り</button>
+          <button id="work-roll" onclick="switchWork(true)">ロール</button>
         </div>
         <div class="info-switch view" id="viewSwitch">
           <span>熟成・袋数</span>
@@ -1183,11 +1177,16 @@
       document.getElementById(`card-${i}`).classList.toggle('has-value', s.filled);
       document.getElementById(`cnt-mult-${i}`).textContent = s.filled && s.bags > 1 ? `→${s.cnt * s.bags}袋` : '';
 
-      tlRow.textContent = '';
-      s.reps.forEach(rep => {
-        tlRow.appendChild(timelineItem(s, rep));
-        attachNumpad(document.getElementById(`row-adj-${i}-${rep.r}`));
-      });
+      // 中身が変わった欄だけ、回の一覧を作り直す(入力のたびに全部作り直さない)
+      const sig = JSON.stringify([unit, s.bags, s.repBefore, s.bagsBefore, s.reps]);
+      if (tlRow.dataset.sig !== sig) {
+        tlRow.dataset.sig = sig;
+        tlRow.textContent = '';
+        s.reps.forEach(rep => {
+          tlRow.appendChild(timelineItem(s, rep));
+          attachNumpad(document.getElementById(`row-adj-${i}-${rep.r}`));
+        });
+      }
 
       if (s.filled) {
         lastEndSec = s.end;
@@ -1516,6 +1515,14 @@
     recalc();
     adjustPadding();
     autoSave();
+  }
+
+  // 作業(練り/ロール)は、うっかり切り替わらないように確認してから
+  function switchWork(toRoll) {
+    if (toRoll === (infoMode === 'roll')) return;
+    const fruit = SLOT_FRUITS[activeSlotIndex];
+    if (!confirm(`${fruit} の作業を「${toRoll ? 'ロール' : '練り'}」に切り替えますか?`)) return;
+    setInfoMode(toRoll ? 'roll' : neriView);
   }
 
   function renderSlotBar() {
@@ -2007,7 +2014,9 @@
     const aged = cmpAging === 'only' && c.items.some(it => it.aging !== null);
     const box = cmpEl('div', 'cmp-totals');
     box.appendChild(cmpEl('div', '', `計${last.no}${last.unit}` + (hasBags ? `・${last.bagTotal}袋` : '')));
-    box.appendChild(cmpEl('div', 'cmp-last', `${aged ? '熟成' : '終了'} ${fmtSec(Math.max(...c.items.map(cmpShownTime)))}`));
+    // 終了は最後の回の時刻(最初の画面の「最終終了」と同じ)。熟成は一番遅い時刻
+    const end = aged ? Math.max(...c.items.map(cmpShownTime)) : last.time;
+    box.appendChild(cmpEl('div', 'cmp-last', `${aged ? '熟成' : '終了'} ${fmtSec(end)}`));
     return box;
   }
 
