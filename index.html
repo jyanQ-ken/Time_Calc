@@ -956,12 +956,15 @@
   const data = Array.from({ length: SECTION_COUNT }, emptyRow);
 
   // スロット変数を先に宣言(recalc→autoSave から参照されるため)
-  const SLOT_FRUITS = ['🍎','🍊','🍋','🍇','🍓','🍑','🍒','🍍','🥝','🥥','🥦','🥕','🌽','🍅','🥬','🧄','🥔','🍆','🌶️','🥐','🍉','🍌','🍐','🥭','🍈','🥑','🌰','🥜','🧅','🥒'];
+  // 最初の並び: 果物10・野菜10・パン10
+  const SLOT_FRUITS = ['🍎','🍊','🍋','🍇','🍓','🍑','🍒','🍍','🥝','🥥','🥦','🥕','🌽','🍅','🥬','🧄','🥔','🍆','🧅','🥒','🥐','🍞','🥖','🥨','🥯','🫓','🥪','🧇','🥞','🍩'];
+  // 前の並び(入力がある場所のアイコンを変えないために使う)
+  const OLD_SLOT_ICONS = ['🍎','🍊','🍋','🍇','🍓','🍑','🍒','🍍','🥝','🥥','🥦','🥕','🌽','🍅','🥬','🧄','🥔','🍆','🌶️','🥐','🍉','🍌','🍐','🥭','🍈','🥑','🌰','🥜','🧅','🥒'];
   const SLOT_COUNT = 30;
   const SLOT_KEY = 'timeCalcSlots';
   const SLOT_NAME_KEY = 'timeCalcSlotNames';
   // アイコンは自分で選べる。選んでいない所は SLOT_FRUITS のまま
-  const ICON_CHOICES = [...new Set([...SLOT_FRUITS,
+  const ICON_CHOICES = [...new Set([...SLOT_FRUITS, ...OLD_SLOT_ICONS,
     '🫐','🍏','🫒','🫑','🫛','🧇','🥞','🍞','🥖','🥨','🥯','🫓','🥪','🌭','🍔','🍕','🌮','🥟','🍙','🍘','🍡',
     '🍰','🎂','🧁','🥧','🍩','🍪','🍫','🍮','🍬','🍭','🍯','🥛','🧈','🧀','🥚','☕','🍵','⭐','❤️','🌸','🍀'])];
   const SLOT_ICON_KEY = 'timeCalcSlotIcons';
@@ -999,6 +1002,18 @@
     try { return cleanNames(JSON.parse(localStorage.getItem(NAME_LIST_KEY))); }
     catch { return []; }
   })();
+  // 前の並びのときに入力や名前があった場所は、アイコンをそのままにする
+  function keepOldIcons(icons, states, names) {
+    return icons.map((v, i) => v || (OLD_SLOT_ICONS[i] !== SLOT_FRUITS[i] && (hasInput(states[i]) || names[i]) ? OLD_SLOT_ICONS[i] : ''));
+  }
+  const ICON_SET_KEY = 'timeCalcIconSet';
+  try {
+    if (localStorage.getItem(ICON_SET_KEY) !== '2') { // 1回だけ
+      slotIcons = keepOldIcons(slotIcons, slots, slotNames);
+      persistSlotIcons();
+      localStorage.setItem(ICON_SET_KEY, '2');
+    }
+  } catch {}
   function persistNameList() {
     try { localStorage.setItem(NAME_LIST_KEY, JSON.stringify(nameList)); } catch {}
   }
@@ -1824,7 +1839,7 @@
       return Array.isArray(list) ? list : [];
     } catch { return []; }
   }
-  function backupContent() { return { names: nameList, slots, slotNames, slotIcons }; }
+  function backupContent() { return { names: nameList, slots, slotNames, slotIcons, iconSet: 2 }; }
 
   function takeBackup(reason) {
     if (!nameList.length && !slots.some(Boolean) && !slotNames.some(Boolean) && !slotIcons.some(Boolean)) return;
@@ -1847,7 +1862,7 @@
       if (typeof d.nameId === 'string') row.nameId = d.nameId;
       return row;
     };
-    return {
+    const out = {
       names: cleanNames(c.names),
       slots: Array.from({ length: SLOT_COUNT }, (_, i) => {
         const s = c.slots[i];
@@ -1855,9 +1870,10 @@
         return { startH: text(s.startH), startM: text(s.startM), data: s.data.slice(0, SECTION_COUNT).map(cleanRow), info: stateInfo(s), view: s.view === 'hide' ? 'hide' : 'show' };
       }),
       slotNames: Array.from({ length: SLOT_COUNT }, (_, i) => String(c.slotNames[i] || '').slice(0, 8)),
-      // アイコンを選べる前の控えには入っていないので、そのときは今のまま
       slotIcons: Array.isArray(c.slotIcons) ? cleanIcons(c.slotIcons) : slotIcons
     };
+    if (c.iconSet !== 2) out.slotIcons = keepOldIcons(cleanIcons(c.slotIcons), out.slots, out.slotNames);
+    return out;
   }
 
   function restoreContent(raw, what) {
