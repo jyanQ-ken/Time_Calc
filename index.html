@@ -1240,7 +1240,7 @@
   function fmtSec(totalSec) {
     const min = roundMin(totalSec);
     const sign = totalSec < 0 && min ? '-' : '';
-    return `${sign}${String(Math.floor(min / 60)).padStart(2,'0')}:${String(min % 60).padStart(2,'0')}`;
+    return `${sign}${Math.floor(min / 60)}:${String(min % 60).padStart(2,'0')}`;
   }
 
   // 秒数 → 表示用(分)
@@ -1408,7 +1408,8 @@
   }
 
   function nkPress(digit) {
-    if (numpadStr === '0' || numpadStr === '') {
+    // 欄を開いて最初に押した数字は、前の値と置きかえる
+    if (!numpadDirty || numpadStr === '0' || numpadStr === '') {
       numpadStr = digit;
     } else {
       const max = numpadTarget && numpadTarget.id.startsWith('cnt-') ? 3 : 4; // 回数は3桁まで(多すぎると固まる)
