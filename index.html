@@ -884,7 +884,6 @@
     .cmp-name-tag { display: inline-block; font-size: 18px; font-weight: 700; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0 5px; }
     .cmp-item.named .cmp-info { background: rgba(255,255,255,0.75); border-radius: 4px; }
     .cmp-item.named .cmp-time { background: rgba(255,255,255,0.75); border-radius: 4px; }
-    .cmp-item.named .sum-time, .cmp-item.named .sum-info { background: rgba(255,255,255,0.75); border-radius: 4px; margin: 1px 2px; }
     .cmp-adj { font-size: 16px; font-weight: 800; color: white; border-radius: 5px; padding: 1px 4px; margin-top: 3px; }
     .cmp-item.adj-plus  { outline: 3px solid #15803d; outline-offset: -3px; }
     .cmp-item.adj-minus { outline: 3px solid #c0392b; outline-offset: -3px; }
@@ -1012,7 +1011,6 @@
         <button id="cmpBand5" onclick="setCompareBand(5)">5分</button>
         <button id="cmpBand10" onclick="setCompareBand(10)">10分</button>
         <button id="cmpBand15" onclick="setCompareBand(15)">15分</button>
-        <button id="cmpBand30" onclick="setCompareBand(30)">30分</button>
       </div>
     </div>
   </div>
@@ -1954,7 +1952,7 @@ function scrollSlots(dir) {
   try {
     const v = JSON.parse(localStorage.getItem(CMP_VIEW_KEY));
     if (v && (['sum', 'rep', 'time'].includes(v.mode))) cmpMode = v.mode;
-    if (v && [5, 10, 15, 30].includes(v.band)) cmpBand = v.band;
+    if (v && [5, 10, 15].includes(v.band)) cmpBand = v.band;
     if (v && ['both', 'only', 'none'].includes(v.aging)) cmpAging = v.aging;
   } catch {}
 
@@ -2116,34 +2114,6 @@ function scrollSlots(dir) {
     }
   }
 
-  // 30分の区切りは俯瞰用。1マスの中で同じ欄の回を1つにまとめる
-  function cmpGroupCell(list) {
-    const td = cmpEl('td');
-    const groups = new Map(); // 欄の番号 → その時間帯の回
-    list.forEach(it => {
-      if (!groups.has(it.sec)) groups.set(it.sec, []);
-      groups.get(it.sec).push(it);
-    });
-    groups.forEach(g => {
-      const a = g[0];
-      const z = g[g.length - 1];
-      const range = (p, q) => g.length > 1 ? `${fmtSec(p)}〜${fmtSec(q)}` : fmtSec(p);
-      const box = cmpEl('div', `cmp-item cmp-sec${a.sec % 6}` + (a.named ? ` named ${kindClass(a.named)}` : ''));
-      box.appendChild(cmpEl('div', 'cmp-name-tag', a.named ? a.named.name : secLabel(a.sec)));
-      const aged = cmpAging === 'only' && a.aging !== null;
-      box.appendChild(cmpEl('div', 'sum-time', aged ? `熟成 ${range(a.aging, z.aging)}` : range(a.time, z.time)));
-      if (cmpAging === 'both' && a.aging !== null) box.appendChild(cmpEl('div', 'sum-aged', `熟成 ${range(a.aging, z.aging)}`));
-      box.appendChild(cmpEl('div', 'sum-info', `${g.length}回`));
-      const adj = g.reduce((sum, it) => sum + it.adj, 0);
-      if (g.some(it => it.adj)) {
-        box.classList.add(adj < 0 ? 'adj-minus' : 'adj-plus');
-        box.appendChild(cmpEl('div', 'cmp-adj', `調整 ${adj < 0 ? '−' : '+'}${Math.abs(adj)}分`));
-      }
-      td.appendChild(box);
-    });
-    return td;
-  }
-
   // 時間でそろえる: 同じ時間帯を同じ行に
   function fillByTime(tbody, cols) {
     const band = cmpBand * 60;
@@ -2157,10 +2127,7 @@ function scrollSlots(dir) {
     const addRow = (key, lists) => {
       const tr = cmpEl('tr');
       tr.appendChild(cmpEl('th', '', fmtSec(key * band) + '〜'));
-      lists.forEach(list => {
-        list.sort((a, b) => cmpShownTime(a) - cmpShownTime(b));
-        tr.appendChild(cmpBand === 30 ? cmpGroupCell(list) : cmpCell(list, true));
-      });
+      lists.forEach(list => tr.appendChild(cmpCell(list.sort((a, b) => cmpShownTime(a) - cmpShownTime(b)), true)));
       tbody.appendChild(tr);
     };
 
@@ -2289,7 +2256,7 @@ function scrollSlots(dir) {
     document.getElementById('cmpModeRep').classList.toggle('active', cmpMode === 'rep');
     document.getElementById('cmpModeTime').classList.toggle('active', cmpMode === 'time');
     document.getElementById('cmpBandGroup').style.display = cmpMode === 'time' ? '' : 'none';
-    [5, 10, 15, 30].forEach(n =>
+    [5, 10, 15].forEach(n =>
       document.getElementById(`cmpBand${n}`).classList.toggle('active', cmpBand === n));
     ['both', 'only', 'none'].forEach(v =>
       document.getElementById(`cmpAging-${v}`).classList.toggle('active', cmpAging === v));
