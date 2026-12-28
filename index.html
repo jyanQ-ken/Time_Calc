@@ -732,19 +732,50 @@
       background: #eef1f7; flex-direction: column;
     }
     #compareView.open { display: flex; }
+    /* 上は2段。①青い帯=画面の切り替え(タブ) ②白い帯=見え方の調整 */
+    .cmp-bar button { font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .cmp-bar {
-      background: #1a56db; color: white; padding: 10px 12px;
-      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      background: #1a56db; display: flex; flex-wrap: wrap; align-items: flex-end;
+      gap: 8px 14px; padding: 8px 10px 0;
     }
-    .cmp-bar button {
-      background: rgba(255,255,255,0.15); color: white;
-      border: 1.5px solid rgba(255,255,255,0.4); border-radius: 7px;
-      padding: 9px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
-      touch-action: manipulation;
+    .cmp-back {
+      background: transparent; color: white; border: 1.5px solid rgba(255,255,255,0.5); border-radius: 7px;
+      padding: 8px 12px; font-size: 14px; margin-bottom: 6px;
     }
-    .cmp-bar button.active { background: white; color: #1a56db; border-color: white; }
-    .cmp-group { display: flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 600; }
-    .cmp-scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+    .cmp-tabs { display: flex; gap: 4px; align-items: flex-end; }
+    .cmp-tabs button {
+      background: rgba(255,255,255,0.16); color: white; border: none; border-radius: 10px 10px 0 0;
+      padding: 11px 18px; font-size: 16px;
+    }
+    .cmp-bar .cmp-tabs button.active { background: white; color: #1a56db; padding-top: 15px; }
+    .cmp-sub-bar {
+      background: white; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px;
+      padding: 8px 10px; border-bottom: 1px solid #c5d0ea;
+    }
+    .cmp-group { display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 700; color: #667; }
+    .cmp-seg { display: flex; background: #e6ebf5; border-radius: 9px; padding: 3px; gap: 2px; }
+    .cmp-seg button {
+      background: transparent; color: #445; border: none; border-radius: 7px; padding: 7px 11px; font-size: 13px;
+    }
+    .cmp-seg button.active { background: #1a56db; color: white; }
+    /* 拡大・縮小は道具なので、表の右下に浮かせる */
+    .cmp-zoom {
+      position: absolute; right: 12px; bottom: 14px; z-index: 5; display: flex; gap: 2px;
+      background: white; border: 1px solid #c5d0ea; border-radius: 24px; padding: 4px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.22);
+    }
+    .cmp-zoom button {
+      background: transparent; color: #1a56db; border: none; border-radius: 20px; min-width: 42px; height: 40px;
+      font-size: 18px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+    }
+    .cmp-zoom #cmpZoomLabel { font-size: 13px; min-width: 54px; }
+    @media (max-width: 600px) {
+      .cmp-back { padding: 8px; }
+      .cmp-tabs { flex: 1 1 100%; }
+      .cmp-tabs button { flex: 1; padding: 10px 2px; font-size: 13px; }
+      .cmp-bar .cmp-tabs button.active { padding-top: 13px; }
+    }
+    .cmp-scroll { flex: 1; overflow: auto; padding-bottom: 70px; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
     .cmp-table { border-collapse: separate; border-spacing: 0; background: white; }
     .cmp-table th, .cmp-table td {
       border-right: 1px solid #dde1ea; border-bottom: 1px solid #dde1ea;
@@ -958,31 +989,37 @@
 <!-- 比較画面(表示するだけで、データは書き換えない) -->
 <div id="compareView">
   <div class="cmp-bar">
-    <button onclick="closeCompare()">← 戻る</button>
-    <div class="cmp-group">
+    <button class="cmp-back" onclick="closeCompare()">← 戻る</button>
+    <div class="cmp-tabs">
       <button id="cmpModeSum" onclick="setCompareMode('sum')">まとめ</button>
       <button id="cmpModeRep" onclick="setCompareMode('rep')">回転でそろえる</button>
       <button id="cmpModeTime" onclick="setCompareMode('time')">時間でそろえる</button>
     </div>
+  </div>
+  <div class="cmp-sub-bar">
     <div class="cmp-group" id="cmpAgingGroup">
-      <span>表示切替</span>
-      <button id="cmpAging-none" onclick="setCompareAging('none')">回転時間のみ</button>
-      <button id="cmpAging-only" onclick="setCompareAging('only')">熟成時間のみ</button>
-      <button id="cmpAging-both" onclick="setCompareAging('both')">両方表示</button>
-    </div>
-    <div class="cmp-group">
-      <button onclick="zoomCompare(cmpZoom / 1.25)">－</button>
-      <button onclick="zoomCompare(cmpZoom * 1.25)">＋</button>
-      <button onclick="zoomCompare(1)" id="cmpZoomLabel">100%</button>
+      <span>表示</span>
+      <div class="cmp-seg">
+        <button id="cmpAging-none" onclick="setCompareAging('none')">回転時間のみ</button>
+        <button id="cmpAging-only" onclick="setCompareAging('only')">熟成時間のみ</button>
+        <button id="cmpAging-both" onclick="setCompareAging('both')">両方表示</button>
+      </div>
     </div>
     <div class="cmp-group" id="cmpBandGroup">
-      <span>幅</span>
-      <button id="cmpBand5" onclick="setCompareBand(5)">5分</button>
-      <button id="cmpBand10" onclick="setCompareBand(10)">10分</button>
-      <button id="cmpBand15" onclick="setCompareBand(15)">15分</button>
+      <span>1行</span>
+      <div class="cmp-seg">
+        <button id="cmpBand5" onclick="setCompareBand(5)">5分</button>
+        <button id="cmpBand10" onclick="setCompareBand(10)">10分</button>
+        <button id="cmpBand15" onclick="setCompareBand(15)">15分</button>
+      </div>
     </div>
   </div>
   <div class="cmp-scroll" id="cmpScroll"></div>
+  <div class="cmp-zoom">
+    <button onclick="zoomCompare(cmpZoom / 1.25)">－</button>
+    <button onclick="zoomCompare(1)" id="cmpZoomLabel">100%</button>
+    <button onclick="zoomCompare(cmpZoom * 1.25)">＋</button>
+  </div>
 </div>
 
 <!-- 名前の画面(中身はscriptで作る) -->
@@ -2279,8 +2316,8 @@ function scrollSlots(dir) {
   // タブレットの「戻る」操作でも比較画面だけが閉じるようにする
   function openCompare() {
     closeNumpad();
+    document.getElementById('compareView').classList.add('open'); // 箱の高さを測るため、開いてから描く
     renderCompare();
-    document.getElementById('compareView').classList.add('open');
     history.pushState({ compare: true }, '');
   }
   function closeCompare() {
