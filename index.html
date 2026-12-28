@@ -2223,9 +2223,10 @@
         }
         box.style.minHeight = `${h - 2}px`;
         box.appendChild(cmpEl('div', 'sum-name', a.named ? a.named.name : secLabel(a.sec)));
-        // 熟成は「回転が終わった時刻+熟成時間」だけを出す。幅で出すと、回転の開始に足したように見える
-        const rotation = `${fmtSec(a.secStart)}〜${fmtSec(z.time)}`;
-        const aged = a.aging === null ? null : `熟成終了 ${fmtSec(z.aging)}`;
+        // 「1回目ができる時刻〜最後ができる時刻」。熟成は、それぞれに熟成時間を足した切り出せる時刻
+        const range = (from, to) => g.length > 1 ? `${fmtSec(from)}〜${fmtSec(to)}` : fmtSec(to);
+        const rotation = range(a.time, z.time);
+        const aged = a.aging === null ? null : `熟成 ${range(a.aging, z.aging)}`;
         const main = cmpNoAging(a) ? '熟成なし' : cmpAging === 'only' && aged ? aged : rotation;
         box.appendChild(cmpEl('div', 'sum-time', main));
         if (cmpAging === 'both' && aged) box.appendChild(cmpEl('div', 'sum-aged', aged));
