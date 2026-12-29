@@ -219,7 +219,52 @@
       background: var(--bg);
       border-top: 1px solid #e4e8f5;
     }
-    .section-card.has-value .timeline-row { display: flex; }
+    .section-card.has-value.open .timeline-row { display: flex; }
+
+    /* ── ふだんの表示: 最初と最後の回だけ ── */
+    .brief-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border-top: 1px solid #e4e8f5;
+    }
+    .section-card.has-value .brief-bar.filled { display: flex; }
+    .section-card.named .brief-bar { background: transparent; border-top-color: rgba(0,0,0,0.12); }
+    .brief-box {
+      flex: 1;
+      min-width: 0;
+      background: white;
+      border: 1.5px solid #c5d0ea;
+      border-radius: 9px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .brief-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 10px; row-gap: 4px; }
+    .brief-part { white-space: nowrap; }
+    .brief-label { font-size: 14px; font-weight: 700; color: #444; margin-right: 6px; }
+    .brief-time { font-size: 28px; font-weight: 700; color: #1c2333; line-height: 1.1; }
+    .brief-wave { font-size: 18px; font-weight: 700; color: #777; }
+    .brief-line.aging { color: #c05800; background: #ffe5b0; border-radius: 7px; padding: 3px 6px; }
+    .brief-line.aging .brief-label, .brief-line.aging .brief-time { color: #8a3f00; }
+    .brief-line.aging .brief-time { font-size: 23px; }
+    .brief-adj { align-self: center; font-size: 13px; font-weight: 700; color: white; background: #d35400; border-radius: 5px; padding: 2px 10px; }
+    .detail-btn {
+      flex-shrink: 0;
+      min-width: 76px;
+      min-height: 52px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a56db;
+      background: white;
+      border: 2px solid #1a56db;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .section-card.open .detail-btn { background: #1a56db; color: white; }
 
     .tl-item {
       display: flex;
@@ -271,12 +316,18 @@
       .section-top { grid-template-columns: 40px 96px 1fr 96px; }
       .time-cell, .end-cell { padding: 10px 6px; }
       .time-cell-val { font-size: 19px; }
+      .brief-time { font-size: 24px; }
       .input-area { padding: 14px 6px; gap: 4px; }
     }
     /* スマホ: 上の段に開始と終了、下の段に分・秒・回を1列 */
     @media (max-width: 520px) {
       .section-top { grid-template-columns: 44px 1fr 1fr; }
       .sec-num { grid-column: 1; grid-row: 1 / 3; }
+      .brief-bar { padding: 8px 6px; gap: 6px; }
+      .brief-box { padding: 8px 4px; }
+      .brief-time { font-size: 21px; }
+      .brief-line.aging .brief-time { font-size: 18px; }
+      .detail-btn { min-width: 56px; font-size: 13px; }
       .time-cell { grid-column: 2; grid-row: 1; }
       .end-cell { grid-column: 3; grid-row: 1; }
       .input-area { grid-column: 2 / 4; grid-row: 2; border-top: 1px solid #f0f2f5; padding: 10px 6px 16px; }
@@ -1098,6 +1149,10 @@
           <div class="dur-text" id="dur-${i}"></div>
         </div>
       </div>
+      <div class="brief-bar" id="brief-${i}">
+        <div class="brief-box" id="briefbox-${i}"></div>
+        <button class="detail-btn" id="detail-${i}" onclick="toggleDetail(${i})">詳細 ▼</button>
+      </div>
       <div class="timeline-row" id="tl-${i}"></div>
     `;
     return card;
@@ -1187,6 +1242,43 @@
     return item;
   }
 
+  // 詳細(すべての回)を開いている欄。覚えておかないので、開き直すと全部閉じている
+  const openSections = new Set();
+
+  function applyDetail(i) {
+    const open = openSections.has(i);
+    document.getElementById(`card-${i}`).classList.toggle('open', open);
+    document.getElementById(`detail-${i}`).textContent = open ? '閉じる ▲' : '詳細 ▼';
+  }
+
+  function toggleDetail(i) {
+    if (!openSections.delete(i)) openSections.add(i);
+    applyDetail(i);
+  }
+
+  // 最初の回と最後の回の時刻だけをまとめて出す
+  function renderBrief(s) {
+    const bar = document.getElementById(`brief-${s.i}`);
+    bar.classList.toggle('filled', s.reps.length > 0);
+    applyDetail(s.i);
+    const box = document.getElementById(`briefbox-${s.i}`);
+    box.textContent = '';
+    if (!s.reps.length) return;
+    const first = s.reps[0];
+    const last = s.reps[s.reps.length - 1];
+    const unit = unitOf(infoMode);
+    const part = (label, time) =>
+      `<span class="brief-part"><span class="brief-label">${label}</span><span class="brief-time">${fmtSec(time)}</span></span>`;
+    const line = (a, b, one) => one ? a : `${a}<span class="brief-wave">〜</span>${b}`;
+    const one = s.reps.length === 1;
+    let html = `<div class="brief-line">${line(part(`${first.r}${unit}目`, first.time), part(`${last.r}${unit}目`, last.time), one)}</div>`;
+    if (first.aging !== null) {
+      html += `<div class="brief-line aging">${line(part('熟成終了', first.aging), `<span class="brief-part"><span class="brief-time">${fmtSec(last.aging)}</span></span>`, one)}</div>`;
+    }
+    if (s.reps.some(rep => rep.adj !== 0)) html += '<span class="brief-adj">調整あり</span>';
+    box.innerHTML = html;
+  }
+
   function recalc() {
     const h0 = parseInt(document.getElementById('startH').value) || 0;
     const m0 = parseInt(document.getElementById('startM').value) || 0;
@@ -1222,6 +1314,8 @@
       document.getElementById(`dur-${i}`).textContent = s.filled ? fmtDur(s.dur) : '';
       document.getElementById(`card-${i}`).classList.toggle('has-value', s.filled);
       document.getElementById(`cnt-mult-${i}`).textContent = s.filled && s.bags > 1 ? `→${s.cnt * s.bags}袋` : '';
+
+      renderBrief(s);
 
       // 中身が変わった欄だけ、回の一覧を作り直す(入力のたびに全部作り直さない)
       const sig = JSON.stringify([unit, s.bags, s.repBefore, s.bagsBefore, s.reps]);
@@ -1301,6 +1395,7 @@
   function clearAll(keepStart) {
     for (let i = 0; i < SECTION_COUNT; i++) {
       data[i] = emptyRow();
+      openSections.delete(i);
       document.getElementById(`min-${i}`).value = '';
       document.getElementById(`sec-${i}`).value = '';
       document.getElementById(`cnt-${i}`).value = '';
@@ -1536,6 +1631,7 @@
 
   function slotTap(idx) {
     activeSlotIndex = idx;
+    openSections.clear();
     if (slots[idx]) {
       applyState(slots[idx]);
     } else {
