@@ -651,6 +651,33 @@
     }
     #resetOverlay.open { display: block; }
 
+    /* 詳細の一括オン・オフ(アプリ全体の設定) */
+    .detail-all {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(255,255,255,0.18);
+      border-radius: 8px;
+      padding: 3px 3px 3px 10px;
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .detail-all span { margin-right: 4px; }
+    .detail-all button {
+      min-width: 46px;
+      min-height: 32px;
+      font-size: 14px;
+      font-weight: 700;
+      color: white;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .detail-all button.active { background: white; color: #1a56db; }
+
     /* ── 比較画面 ── */
     .compare-btn {
       background: white; color: #1a56db; border: none; border-radius: 6px;
@@ -858,6 +885,11 @@
     <button class="reset-btn" onclick="resetAll()">リセット</button>
     <button class="compare-btn" onclick="openNameSheet(null)">🏷 名前の管理</button>
     <button class="compare-btn" onclick="openCompare()">📊 比較</button>
+    <div class="detail-all">
+      <span>詳細</span>
+      <button id="detailAll-on" onclick="setDetailAll(true)">オン</button>
+      <button id="detailAll-off" onclick="setDetailAll(false)">オフ</button>
+    </div>
     <div class="total-badge">
       <div id="totalRepLabel">累計回数</div>
       <div class="val" id="totalRepVal">―</div>
@@ -1100,6 +1132,7 @@
   function init() {
     const cont = document.getElementById('sectionsContainer');
     for (let i = 0; i < SECTION_COUNT; i++) cont.appendChild(buildCard(i));
+    showDetailAll();
     // 起動時にスロット0のデータを復元(あれば)
     if (slots[activeSlotIndex]) {
       applyState(slots[activeSlotIndex]);
@@ -1242,11 +1275,28 @@
     return item;
   }
 
-  // 詳細(すべての回)を開いている欄。覚えておかないので、開き直すと全部閉じている
+  // 詳細(すべての回)の一括オン・オフ。アプリ全体の設定で、覚えておく
+  const DETAIL_KEY = 'jikan_detail_all';
+  let detailAll = false;
+  try { detailAll = localStorage.getItem(DETAIL_KEY) === '1'; } catch {}
+  // 一括の設定と違う開き方にしている欄。覚えておかない
   const openSections = new Set();
 
+  function showDetailAll() {
+    document.getElementById('detailAll-on').classList.toggle('active', detailAll);
+    document.getElementById('detailAll-off').classList.toggle('active', !detailAll);
+  }
+
+  function setDetailAll(on) {
+    detailAll = on;
+    try { localStorage.setItem(DETAIL_KEY, on ? '1' : '0'); } catch {}
+    openSections.clear();
+    for (let i = 0; i < SECTION_COUNT; i++) applyDetail(i);
+    showDetailAll();
+  }
+
   function applyDetail(i) {
-    const open = openSections.has(i);
+    const open = detailAll !== openSections.has(i);
     document.getElementById(`card-${i}`).classList.toggle('open', open);
     document.getElementById(`detail-${i}`).textContent = open ? '閉じる ▲' : '詳細 ▼';
   }
