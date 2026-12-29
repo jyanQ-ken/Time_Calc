@@ -783,8 +783,8 @@
 
     /* ── 名前の種類の色(欄全体)。色粉と全粒粉の両方は全粒粉を優先 ── */
     .kind-cream { --kind: #fbf1d8; }
-    .kind-iro   { --kind: #ffee99; }
-    .kind-zen   { --kind: #e6bba4; }
+    .kind-iro   { --kind: #ffe25c; }
+    .kind-zen   { --kind: #d89a7b; }
     .section-card.named { opacity: 1; background: var(--kind); }
     .section-card.named .time-cell,
     .section-card.named .end-cell,
@@ -795,6 +795,12 @@
     .section-card.named .time-cell-label, .section-card.named .dur-text { color: #333; }
     .section-card.named .time-cell .time-cell-val { color: #103a9e; }
     .section-card.named .end-cell .time-cell-val { color: #a31515; }
+    /* 「1回目〜最後」の行も欄と同じ色(白い箱にしない) */
+    .section-card.named .brief-box { background: transparent; border-color: rgba(0,0,0,0.15); }
+    .section-card.named .brief-line.aging { background: transparent; border-top: 1px dashed rgba(0,0,0,0.3); border-radius: 0; }
+    .section-card.named .brief-label, .section-card.named .brief-wave { color: #222; }
+    .section-card.named .brief-line.aging .brief-label, .section-card.named .brief-line.aging .brief-wave,
+    .section-card.named .brief-line.aging .brief-time { color: #5c2800; }
     .name-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid rgba(0,0,0,0.08); }
     .name-btn {
       background: white; color: #1a56db; border: 1.5px solid #c5d0ea; border-radius: 7px;
