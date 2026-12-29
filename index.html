@@ -783,18 +783,18 @@
 
     /* ── 名前の種類の色(欄全体)。色粉と全粒粉の両方は全粒粉を優先 ── */
     .kind-cream { --kind: #fbf1d8; }
-    .kind-iro   { --kind: #fffbe3; }
-    .kind-zen   { --kind: #84402b; }
+    .kind-iro   { --kind: #ffee99; }
+    .kind-zen   { --kind: #e6bba4; }
     .section-card.named { opacity: 1; background: var(--kind); }
     .section-card.named .time-cell,
     .section-card.named .end-cell,
     .section-card.named .input-area { background: transparent; border-color: rgba(0,0,0,0.1); }
-    .section-card.kind-zen .time-cell,
-    .section-card.kind-zen .end-cell,
-    .section-card.kind-zen .input-area { background: rgba(255,255,255,0.72); }
     .section-card.named .timeline-row { background: transparent; border-top-color: rgba(0,0,0,0.12); }
 
-    .section-card.kind-iro .name-bar { background: #ffe34d; }
+    /* 名前を付けた欄の文字は、色の上でも読めるように濃くする */
+    .section-card.named .time-cell-label, .section-card.named .dur-text { color: #333; }
+    .section-card.named .time-cell .time-cell-val { color: #103a9e; }
+    .section-card.named .end-cell .time-cell-val { color: #a31515; }
     .name-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid rgba(0,0,0,0.08); }
     .name-btn {
       background: white; color: #1a56db; border: 1.5px solid #c5d0ea; border-radius: 7px;
@@ -829,7 +829,6 @@
     }
     .ns-pick.current { border-color: #1a56db; border-width: 4px; }
     .ns-name { display: inline-block; font-size: 18px; font-weight: 700; margin-right: 8px; }
-    .ns-pick.kind-zen { color: white; }
     .kind-zen .ns-name { background: rgba(255,255,255,0.9); color: #222; border-radius: 5px; padding: 0 6px; }
     .ns-title { font-size: 15px; font-weight: 700; color: #334; margin: 18px 0 8px; }
     .ns-note { font-size: 12px; color: #556; line-height: 1.7; margin-bottom: 8px; }
@@ -839,8 +838,6 @@
     .ns-form input[type=checkbox] { width: 22px; height: 22px; }
 
     .cmp-item.named { background: var(--kind); }
-    .ns-pick.kind-iro { background: #ffe34d; }
-    .cmp-item.kind-iro .cmp-name-tag { display: block; background: #ffe34d; }
     .cmp-name-tag { display: inline-block; font-size: 24px; font-weight: 800; line-height: 1.25; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0 2px; overflow-wrap: anywhere; }
     .cmp-item.named .cmp-info { background: rgba(255,255,255,0.75); border-radius: 4px; }
     .cmp-item.named .cmp-sub { background: rgba(255,255,255,0.75); border-radius: 4px; color: #222; }
@@ -861,12 +858,10 @@
     .sum-body { position: relative; }
     .sum-box { position: absolute; left: 2px; right: 2px; border: 1px solid rgba(0,0,0,0.25); border-left: 6px solid var(--c); border-radius: 6px; background: var(--bg); text-align: center; padding: 2px; }
     .sum-box.named { background: var(--kind); }
-    .sum-box.kind-iro { background: #ffe34d; }
     .sum-name { font-size: 24px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
     .sum-time { font-size: 13px; font-weight: 700; white-space: nowrap; }
     .sum-aged { font-size: 12px; font-weight: 700; color: #a04800; background: white; border-radius: 4px; white-space: nowrap; margin: 1px 2px; }
     .sum-info { font-size: 11px; font-weight: 700; color: #333; }
-    .sum-box.kind-zen { background: #d9b48a; }
   </style>
 </head>
 <body>
