@@ -1328,7 +1328,7 @@
     const one = s.reps.length === 1;
     let html = `<div class="brief-line">${line(part(`${first.r}${unit}目`, first.time), part(`${last.r}${unit}目`, last.time), one)}</div>`;
     if (first.aging !== null) {
-      html += `<div class="brief-line aging">${line(part('熟成終了', first.aging), `<span class="brief-part"><span class="brief-time">${fmtSec(last.aging)}</span></span>`, one)}</div>`;
+      html += `<div class="brief-line aging">${line(part('熟成', first.aging), `<span class="brief-part"><span class="brief-time">${fmtSec(last.aging)}</span></span>`, one)}</div>`;
     }
     if (s.reps.some(rep => rep.adj !== 0)) html += '<span class="brief-adj">調整あり</span>';
     box.innerHTML = html;
